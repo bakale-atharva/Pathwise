@@ -10,11 +10,12 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { blendScore, scoreMatch, similarityToPercent } from "./lib/matching";
-import { jobMatchDoc, jobWithCompany, topMatch } from "./lib/docs";
+import { jobMatchDoc, jobWithCompany, recomputeResult, topMatch } from "./lib/docs";
 import { requireUser, userByClerkId } from "./lib/users";
 import { remoteType, seniority } from "./validators";
 
 type TopMatch = Infer<typeof topMatch>;
+type RecomputeResult = Infer<typeof recomputeResult>;
 
 const matchFilters = {
   limit: v.optional(v.number()),
@@ -143,8 +144,8 @@ export const forJob = query({
  */
 export const refreshMine = action({
   args: {},
-  returns: v.object({ matched: v.number() }),
-  handler: async (ctx): Promise<{ matched: number }> => {
+  returns: recomputeResult,
+  handler: async (ctx): Promise<RecomputeResult> => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new ConvexError("Sign in to refresh your matches.");
     const user = await ctx.runQuery(internal.users.getByClerkId, { clerkUserId: identity.subject });
@@ -223,14 +224,15 @@ export const writeMatches = internalMutation({
 /** Re-embeds the candidate's profile if it changed and recomputes their matches. */
 export const recompute = internalAction({
   args: { clerkUserId: v.string() },
-  returns: v.object({ matched: v.number() }),
-  handler: async (ctx, { clerkUserId }): Promise<{ matched: number }> => {
+  returns: recomputeResult,
+  handler: async (ctx, { clerkUserId }): Promise<RecomputeResult> => {
     const user = await ctx.runQuery(internal.users.getByClerkId, { clerkUserId });
     if (!user) throw new Error("No candidate profile for this user yet.");
     try {
       await ctx.runAction(internal.embeddings.embedJobs, {});
       await ctx.runAction(internal.embeddings.embedProfile, { userId: user._id });
-      return await ctx.runAction(internal.embeddings.computeMatches, { userId: user._id });
+      const { matched } = await ctx.runAction(internal.embeddings.computeMatches, { userId: user._id });
+      return { matched, semantic: true };
     } catch (error) {
       // Embeddings come from a free model with a daily request cap. When it's
       // unavailable, still rank every job on skills, experience and location;
@@ -241,7 +243,7 @@ export const recompute = internalAction({
         similarities: [],
         keepExistingSimilarity: true,
       });
-      return { matched: written };
+      return { matched: written, semantic: false };
     }
   },
 });

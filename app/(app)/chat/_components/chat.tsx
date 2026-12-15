@@ -29,7 +29,7 @@ export function Chat({ sessionId }: { readonly sessionId?: string }) {
   const isBusy = agent.status === "busy";
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 pb-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 pt-8 pb-6">
       <div className="flex flex-1 flex-col gap-3">
         {agent.messages.length === 0 && !isResuming ? (
           <p className="mt-16 text-center text-zinc-500">
@@ -37,7 +37,17 @@ export function Chat({ sessionId }: { readonly sessionId?: string }) {
           </p>
         ) : null}
 
-        {agent.messages.map((message) => (
+        {agent.messages
+          // An assistant message with no text or tool calls yet (only
+          // internal parts) would render as an empty bubble.
+          .filter((message) =>
+            message.parts.some(
+              (part) =>
+                (part.type === "text" && part.text.trim() !== "") ||
+                (part.type === "tool" && part.kind !== "control"),
+            ),
+          )
+          .map((message) => (
           <article
             key={message.id}
             className={
@@ -81,6 +91,12 @@ export function Chat({ sessionId }: { readonly sessionId?: string }) {
                 Upgrade to keep chatting
               </Link>
               .
+            </p>
+          ) : /rate limit|free-models-per-day|429|too many requests/i.test(agent.error.message) ? (
+            // Every free model is out of requests for now. Don't show the
+            // provider's own text: it suggests buying credits.
+            <p className="text-sm text-trail">
+              The assistant has used up its free requests for now. Try again in a little while.
             </p>
           ) : (
             <p className="text-sm text-red-600">Something went wrong: {agent.error.message}</p>

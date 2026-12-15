@@ -32,6 +32,9 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
     await convexAuth(),
   );
   const filtered = Boolean(remote || seniority || params.min);
+  // No role has a Meaning score: the free embedding service was unavailable
+  // (usually its daily limit) every time these were scored.
+  const meaningPaused = matches.length > 0 && matches.every((m) => m.semanticScore === undefined);
 
   const cards: MatchCardData[] = matches.map((m) => ({
     jobId: m.jobId,
@@ -75,6 +78,17 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
         />
       ) : (
         <>
+          {meaningPaused ? (
+            <p
+              role="note"
+              className="mt-6 rounded-xl border border-trail/30 bg-trail-soft px-4 py-3 text-sm"
+            >
+              <span className="font-medium">Meaning scores are paused.</span> They come from a free
+              service that has hit its daily limit, so roles are ranked on hard fit (skills,
+              experience, location and title) for now. Refresh after the limit resets to add them.
+            </p>
+          ) : null}
+
           <div className="mt-8">
             <Suspense>
               <MatchFilters />

@@ -77,6 +77,13 @@ export const topMatch = v.object({
   company: v.union(v.null(), v.object({ name: v.string(), industry: v.string() })),
 });
 
+/**
+ * What a match rescore did. `semantic` is false when the free embedding model
+ * was unavailable (usually its daily cap), so jobs were scored on hard fit only
+ * and kept their last Meaning score.
+ */
+export const recomputeResult = v.object({ matched: v.number(), semantic: v.boolean() });
+
 /** A job found by vector search, with its similarity to the candidate. */
 export const similarJob = v.object({
   jobId: v.id("jobs"),

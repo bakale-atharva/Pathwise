@@ -1,41 +1,39 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-// Reachable before onboarding: the landing page, pricing, auth screens and
-// onboarding itself. Everything else waits until onboarding is done.
-const isPreOnboardingRoute = createRouteMatcher([
-  "/",
-  "/pricing(.*)",
-  "/sign-in(.*)",
-  "/sign-up(.*)",
-  "/onboarding(.*)",
-]);
+/*
+ * No auth gates here. Every page, Server Action and the agent channel checks
+ * the session (and the Pro plan with `has()`) itself, next to the data it
+ * protects, as Clerk recommends since deprecating createRouteMatcher().
+ *
+ * The one thing left is a convenience redirect: signed-in users who haven't
+ * finished onboarding are sent there first. The pages still do their own checks.
+ */
 
-const isAppRoute = createRouteMatcher([
-  "/chat(.*)",
-  "/matches(.*)",
-  "/jobs(.*)",
-  "/account(.*)",
-  "/profile(.*)",
-  "/onboarding(.*)",
-]);
+// Reachable before onboarding: the landing page, pricing, auth screens and
+// onboarding itself.
+const PRE_ONBOARDING_PREFIXES = ["/pricing", "/sign-in", "/sign-up", "/onboarding"];
+
+function isPreOnboardingPath(pathname: string) {
+  return (
+    pathname === "/" ||
+    PRE_ONBOARDING_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  );
+}
 
 export default clerkMiddleware(async (auth, req) => {
-  const { isAuthenticated, sessionClaims, redirectToSignIn } = await auth();
-
-  if (!isAuthenticated) {
-    if (isAppRoute(req)) return redirectToSignIn({ returnBackUrl: req.url });
-    return NextResponse.next();
-  }
+  const { isAuthenticated, sessionClaims } = await auth();
 
   // `metadata` is the user's public metadata, added to the session token in
   // Clerk (session claims). Onboarding sets `onboardingComplete: true`.
-  if (!sessionClaims?.metadata?.onboardingComplete && !isPreOnboardingRoute(req)) {
+  if (
+    isAuthenticated &&
+    !sessionClaims?.metadata?.onboardingComplete &&
+    !isPreOnboardingPath(req.nextUrl.pathname)
+  ) {
     return NextResponse.redirect(new URL("/onboarding", req.url));
   }
 
-  // Plan checks (`has()`) live in the pages and the agent channel, next to
-  // what they protect.
   return NextResponse.next();
 });
 

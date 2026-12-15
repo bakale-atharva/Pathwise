@@ -18,7 +18,11 @@ export function RefreshButton() {
       </button>
       <p
         role="status"
-        className={state.status === "error" ? "text-xs text-trail" : "text-xs text-muted"}
+        className={
+          state.status === "error" || state.status === "limited"
+            ? "max-w-xs text-right text-xs text-trail"
+            : "max-w-xs text-right text-xs text-muted"
+        }
       >
         {pending ? "Scoring every open role against your profile." : state.message}
       </p>
