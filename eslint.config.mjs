@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated code and third-party skills (not ours to lint).
+    "convex/_generated/**",
+    ".eve/**",
+    ".claude/**",
+    "agent/skills/**",
   ]),
 ]);
 

@@ -38,6 +38,32 @@ yarn-error.log*
 .vercel
 .eve/*
 
+# Claude Code: third-party skills (reinstall from skills-lock.json)
+/.claude/skills/
+
+# eve agent: third-party skills are not committed, only skills we write.
+# Reinstall them from skills-lock.json.
+/agent/skills/clerk/
+/agent/skills/clerk-*/
+/agent/skills/convex/
+/agent/skills/convex-*/
+# Superpowers (obra/superpowers)
+/agent/skills/brainstorming/
+/agent/skills/diagnosing-superpowers/
+/agent/skills/dispatching-parallel-agents/
+/agent/skills/executing-plans/
+/agent/skills/finishing-a-development-branch/
+/agent/skills/receiving-code-review/
+/agent/skills/requesting-code-review/
+/agent/skills/subagent-driven-development/
+/agent/skills/systematic-debugging/
+/agent/skills/test-driven-development/
+/agent/skills/using-git-worktrees/
+/agent/skills/using-superpowers/
+/agent/skills/verification-before-completion/
+/agent/skills/writing-plans/
+/agent/skills/writing-skills/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
