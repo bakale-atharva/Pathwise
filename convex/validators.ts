@@ -51,6 +51,20 @@ export const applicationStatus = v.union(
 
 export const coverLetterStatus = v.union(v.literal("draft"), v.literal("final"));
 
+export const letterTone = v.union(
+  v.literal("warm"),
+  v.literal("formal"),
+  v.literal("concise"),
+  v.literal("enthusiastic"),
+);
+
+/** How the user wants their cover letters to sound. */
+export const letterVoice = v.object({
+  tone: letterTone,
+  // A few paragraphs the user wrote, so letters can match their style.
+  sample: v.optional(v.string()),
+});
+
 export const resumeSection = v.union(
   v.literal("summary"),
   v.literal("experience"),

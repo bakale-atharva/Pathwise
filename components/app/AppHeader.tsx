@@ -83,6 +83,7 @@ const APP_LINKS = [
   { href: "/matches", label: "Matches" },
   { href: "/skills", label: "Skills" },
   { href: "/resume", label: "Resume" },
+  { href: "/letters", label: "Letters" },
   { href: "/chat", label: "Agent" },
   { href: "/profile", label: "Profile" },
   { href: "/account", label: "Account" },
