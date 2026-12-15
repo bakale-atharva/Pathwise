@@ -80,6 +80,7 @@ export function AppHeader() {
 }
 
 const APP_LINKS = [
+  { href: "/jobs", label: "Jobs" },
   { href: "/matches", label: "Matches" },
   { href: "/skills", label: "Skills" },
   { href: "/resume", label: "Resume" },
