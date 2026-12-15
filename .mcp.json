@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "velo": {
+      "type": "http",
+      "url": "https://spotted-ptarmigan-217.convex.site/mcp",
+      "headers": {
+        "Authorization": "Bearer ${VELO_API_KEY}"
+      }
+    }
+  }
+}
