@@ -6,12 +6,15 @@ import { idOf, resumeSection, toId, toOptionalId } from "../lib/schemas";
 
 export default defineTool({
   description:
-    "Save a proposed edit to one of the candidate's resumes as a pending suggestion they can accept or reject later. Quote the current text in `original` when changing existing text. Optionally tie it to the job it targets.",
+    "Save a proposed edit to the candidate's base resume as a pending suggestion they accept or reject on the Resume page. Quote the current text exactly in `original` when changing existing text; leave it out to add something new. Pass `jobId` when tailoring to a role: accepting it then changes only that job's copy, never the base resume.",
   inputSchema: z.object({
     resumeId: idOf("resumes"),
     section: resumeSection,
     original: z.string().optional().describe("The current text being replaced, if any."),
-    suggested: z.string().min(1).describe("The new text."),
+    suggested: z
+      .string()
+      .min(1)
+      .describe("The new text. For the skills section: only skill names, comma separated (e.g. 'Playwright, Docker'), never a sentence."),
     reason: z.string().min(1).describe("Why this change helps, in one or two sentences."),
     jobId: idOf("jobs").optional(),
   }),

@@ -49,7 +49,13 @@ export default defineSchema({
     skills: v.array(v.string()),
     certifications: v.optional(v.array(v.string())),
     updatedAt: v.number(),
-  }).index("by_userId", ["userId"]),
+    // Set on a copy tailored to one job: the job, and the resume it was copied
+    // from. A resume without `jobId` is a base resume.
+    jobId: v.optional(v.id("jobs")),
+    baseResumeId: v.optional(v.id("resumes")),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_jobId", ["userId", "jobId"]),
 
   companies: defineTable({
     name: v.string(),

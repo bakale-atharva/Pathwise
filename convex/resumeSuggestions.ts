@@ -1,8 +1,56 @@
-import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import type { MutationCtx } from "./_generated/server";
+import { internalMutation, internalQuery, mutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { resumeSuggestionDoc } from "./lib/docs";
-import { requireUser } from "./lib/users";
+import { applySuggestion } from "./lib/resumeEdits";
+import { getOrCreateVersion } from "./lib/resumes";
+import { requireUser, userByClerkId } from "./lib/users";
 import { resumeSection, suggestionStatus } from "./validators";
+
+/** The signed-in user's pending suggestion, or a ConvexError. */
+async function ownPending(ctx: MutationCtx, suggestionId: Id<"resumeSuggestions">) {
+  const identity = await ctx.auth.getUserIdentity();
+  const user = identity ? await userByClerkId(ctx, identity.subject) : null;
+  const suggestion = await ctx.db.get("resumeSuggestions", suggestionId);
+  if (!user || !suggestion || suggestion.userId !== user._id) {
+    throw new ConvexError("Suggestion not found.");
+  }
+  if (suggestion.status !== "pending") throw new ConvexError("This suggestion was already handled.");
+  return suggestion;
+}
+
+/**
+ * Applies a suggestion and marks it accepted. A suggestion tied to a job
+ * changes only the copy of the resume tailored to that job (created from the
+ * base resume the first time), so the base resume stays general.
+ */
+export const accept = mutation({
+  args: { suggestionId: v.id("resumeSuggestions") },
+  returns: v.object({ resumeId: v.id("resumes") }),
+  handler: async (ctx, { suggestionId }) => {
+    const suggestion = await ownPending(ctx, suggestionId);
+    const resume = await ctx.db.get("resumes", suggestion.resumeId);
+    if (!resume) throw new ConvexError("The resume for this suggestion was deleted.");
+
+    const target =
+      suggestion.jobId && !resume.jobId ? await getOrCreateVersion(ctx, resume, suggestion.jobId) : resume;
+    const patch = applySuggestion(target, suggestion);
+    await ctx.db.patch("resumes", target._id, { ...patch, updatedAt: Date.now() });
+    await ctx.db.patch("resumeSuggestions", suggestionId, { status: "accepted" });
+    return { resumeId: target._id };
+  },
+});
+
+export const reject = mutation({
+  args: { suggestionId: v.id("resumeSuggestions") },
+  returns: v.null(),
+  handler: async (ctx, { suggestionId }) => {
+    await ownPending(ctx, suggestionId);
+    await ctx.db.patch("resumeSuggestions", suggestionId, { status: "rejected" });
+    return null;
+  },
+});
 
 export const listPending = internalQuery({
   args: { clerkUserId: v.string(), resumeId: v.id("resumes") },

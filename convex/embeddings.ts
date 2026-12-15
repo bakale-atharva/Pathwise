@@ -5,6 +5,7 @@ import { env, internalAction, internalMutation, internalQuery } from "./_generat
 import { jobText, profileText, textHash } from "./lib/embeddingText";
 import { similarJob } from "./lib/docs";
 import { scoreMatch, similarityToPercent } from "./lib/matching";
+import { baseResume } from "./lib/resumes";
 import {
   EMBEDDING_DIMENSIONS,
   EMBEDDING_MODEL,
@@ -191,12 +192,8 @@ export const profileToEmbed = internalQuery({
   handler: async (ctx, { userId, force }) => {
     const user = await ctx.db.get("users", userId);
     if (!user) return null;
-    const resumes = await ctx.db
-      .query("resumes")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .take(20);
-    const primary = resumes.find((r) => r.isPrimary) ?? resumes[0] ?? null;
-    const text = profileText(user, primary);
+    // The base resume: copies tailored to one job would skew every match.
+    const text = profileText(user, await baseResume(ctx, userId));
     const hash = textHash(text);
     const existing = await ctx.db
       .query("profileEmbeddings")

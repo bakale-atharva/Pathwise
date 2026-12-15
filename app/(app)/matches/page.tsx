@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { MatchCard, type MatchCardData } from "@/components/matches/MatchCard";
+import { MatchesSidebar } from "@/components/matches/MatchesSidebar";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import { requirePro } from "@/lib/agent-access";
@@ -54,8 +55,17 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
     reasons: m.reasons,
   }));
 
+  const showSidebar = hasProfile && cards.length > 0;
+
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+    <main
+      className={
+        showSidebar
+          ? "mx-auto grid w-full max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_19rem]"
+          : "mx-auto w-full max-w-3xl px-6 py-12"
+      }
+    >
+      <div className="min-w-0">
       <PageHeader
         eyebrow="Matches"
         title="Roles that fit you"
@@ -123,6 +133,13 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
           )}
         </>
       )}
+      </div>
+
+      {showSidebar ? (
+        <div className="lg:pt-2">
+          <MatchesSidebar matches={cards} />
+        </div>
+      ) : null}
     </main>
   );
 }

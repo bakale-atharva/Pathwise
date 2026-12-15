@@ -159,6 +159,15 @@ export default async function JobDetailPage({ params }: PageProps<"/matches/[job
           </Button>
         ) : null}
         <Button asChild variant="secondary">
+          <Link
+            href={`/chat?ask=${encodeURIComponent(
+              `Tailor my resume to the ${job.title} role${job.company ? ` at ${job.company.name}` : ""}.`,
+            )}`}
+          >
+            Tailor my resume
+          </Link>
+        </Button>
+        <Button asChild variant="secondary">
           <Link href="/chat">Ask the agent about this role</Link>
         </Button>
       </div>
