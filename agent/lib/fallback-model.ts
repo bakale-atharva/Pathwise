@@ -9,11 +9,16 @@ type CallOptions = Parameters<Model["doGenerate"]>[0];
  * Worth trying the next model: rate limited (429, e.g. a free daily cap),
  * too large for a free per-minute token limit (413), refused (404:
  * OpenRouter's $0 price cap found no free endpoint), or the
- * provider is down (5xx). Anything else, like a bad request, is a real error.
+ * provider is down (5xx), or Groq rejected the model's own output because it
+ * called a tool that doesn't exist (400 "tool call validation failed"; another
+ * model may get it right). Anything else, like a bad request, is a real error.
  */
 function shouldFallBack(error: unknown): boolean {
   if (!APICallError.isInstance(error)) return false;
   const status = error.statusCode ?? 0;
+  if (status === 400 && /tool call validation failed/i.test(error.message + (error.responseBody ?? ""))) {
+    return true;
+  }
   // 413: too large for this model's free per-minute token limit (Groq's free
   // plan allows 8K tokens a minute); a model with a bigger window may take it.
   return status === 429 || status === 413 || status === 404 || status >= 500;

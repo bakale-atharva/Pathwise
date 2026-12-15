@@ -24,6 +24,7 @@ import {
   topMatch,
   userDoc,
 } from "./lib/docs";
+import { skillGapReport, type SkillGapReport } from "./lib/skillGaps";
 import {
   applicationStatus,
   coverLetterStatus,
@@ -162,6 +163,17 @@ export const refreshMatches = action({
   handler: async (ctx, { secret, clerkUserId }): Promise<Infer<typeof recomputeResult>> => {
     assertAgent(secret);
     return await ctx.runAction(internal.matches.recompute, { clerkUserId });
+  },
+});
+
+// ---------- Skill gaps ----------
+
+export const skillGaps = action({
+  args: caller,
+  returns: skillGapReport,
+  handler: async (ctx, { secret, clerkUserId }): Promise<SkillGapReport> => {
+    assertAgent(secret);
+    return await ctx.runQuery(internal.skillGaps.forUser, { clerkUserId });
   },
 });
 

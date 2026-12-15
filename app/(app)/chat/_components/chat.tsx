@@ -15,7 +15,14 @@ import { MATCH_TOOL, MatchResults, parseMatchOutput } from "./MatchResults";
  * session, moves the address to /chat/{sessionId} without the Next.js router
  * (the router would remount the page and cut off the reply).
  */
-export function Chat({ sessionId }: { readonly sessionId?: string }) {
+export function Chat({
+  sessionId,
+  initialMessage,
+}: {
+  readonly sessionId?: string;
+  /** Pre-fills the message box, e.g. from "Ask the agent" links. Not sent automatically. */
+  readonly initialMessage?: string;
+}) {
   const agent = useEveAgent(
     sessionId
       ? { initialSession: { sessionId, streamIndex: 0 }, resume: true }
@@ -162,6 +169,8 @@ export function Chat({ sessionId }: { readonly sessionId?: string }) {
       >
         <input
           name="message"
+          defaultValue={initialMessage}
+          autoFocus={Boolean(initialMessage)}
           disabled={isResuming}
           autoComplete="off"
           placeholder={isResuming ? "Loading conversation…" : "Message the assistant"}
