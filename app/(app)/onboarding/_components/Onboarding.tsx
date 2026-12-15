@@ -172,7 +172,7 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
               <div className="mt-8">
                 <CreateOrganization
                   skipInvitationScreen
-                  afterCreateOrganizationUrl={hasAgent ? "/chat" : "/pricing"}
+                  afterCreateOrganizationUrl="/jobs"
                 />
               </div>
               <Button type="button" variant="ghost" size="sm" className="mt-6 -ml-3" onClick={() => setStep("done")}>
@@ -194,15 +194,11 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
               <h1 className={`mt-6 ${TITLE}`}>You&apos;re on the path.</h1>
               <p className={`mx-auto max-w-md ${LEAD}`}>
                 {hasAgent
-                  ? "Your agent is ready. Ask it for your best matches to start."
-                  : "Pro unlocks the AI agent that ranks matches, rewrites your resume and drafts cover letters."}
+                  ? "Your jobs feed is ready, with your fit on every role. The agent is a click away."
+                  : "Browse every open role now. Pro adds your fit score, ranked matches and cover letters."}
               </p>
-              <Button
-                type="button"
-                className="mt-8"
-                onClick={() => router.replace(hasAgent ? "/chat" : "/pricing")}
-              >
-                {hasAgent ? "Open the agent" : "See Pro"} <ArrowRight />
+              <Button type="button" className="mt-8" onClick={() => router.replace("/jobs")}>
+                Browse open roles <ArrowRight />
               </Button>
             </motion.section>
           ) : null}

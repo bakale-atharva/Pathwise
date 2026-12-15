@@ -94,9 +94,13 @@ export default defineSchema({
   })
     .index("by_status_postedAt", ["status", "postedAt"])
     .index("by_companyId", ["companyId"])
+    // The /jobs feed: newest open jobs narrowed by one filter (see jobs.feed).
+    .index("by_status_remoteType_postedAt", ["status", "remoteType", "postedAt"])
+    .index("by_status_seniority_postedAt", ["status", "seniority", "postedAt"])
+    .index("by_status_employmentType_postedAt", ["status", "employmentType", "postedAt"])
     .searchIndex("search_text", {
       searchField: "searchText",
-      filterFields: ["status", "remoteType", "seniority"],
+      filterFields: ["status", "remoteType", "seniority", "employmentType"],
     }),
 
   // Vectors live in their own tables so normal reads never load them.

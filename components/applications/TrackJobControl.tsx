@@ -8,23 +8,32 @@ import { Button } from "@/components/ui/button";
 import { type ApplicationStatus, STATUS_LABELS, STATUSES } from "@/lib/applications";
 
 /**
- * On a job page: "Track this job" saves it to the application tracker; once
+ * On a job page or card: "Track this job" saves it to the application tracker; once
  * tracked, a status picker moves it along and links to the board.
  */
 export function TrackJobControl({
   jobId,
-  status,
+  status: initialStatus,
 }: {
   readonly jobId: string;
   readonly status: ApplicationStatus | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // Shown status. Updated as soon as an action succeeds, since the /jobs feed
+  // keeps its cards in client state and won't pass new props after a refresh.
+  const [status, setStatus] = useState(initialStatus);
+  const [fromServer, setFromServer] = useState(initialStatus);
+  if (fromServer !== initialStatus) {
+    setFromServer(initialStatus);
+    setStatus(initialStatus);
+  }
 
   function track(next: ApplicationStatus) {
     startTransition(async () => {
       const result = await trackJob(jobId, next);
       setError(result.ok ? null : result.message);
+      if (result.ok) setStatus(next);
     });
   }
 
