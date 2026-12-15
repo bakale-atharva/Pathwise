@@ -84,12 +84,12 @@ function ScoreRing({ score, delay }: { readonly score: number; readonly delay: n
   return (
     <div className="relative grid size-11 shrink-0 place-items-center">
       <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90">
-        <circle cx="20" cy="20" r={r} stroke="var(--moss-soft)" strokeWidth="4" fill="none" />
+        <circle cx="20" cy="20" r={r} stroke="var(--muted)" strokeWidth="4" fill="none" />
         <motion.circle
           cx="20"
           cy="20"
           r={r}
-          stroke="var(--moss)"
+          stroke="var(--success)"
           strokeWidth="4"
           strokeLinecap="round"
           fill="none"
@@ -98,7 +98,7 @@ function ScoreRing({ score, delay }: { readonly score: number; readonly delay: n
           transition={{ duration: 1.1, delay, ease: [0.22, 1, 0.36, 1] }}
         />
       </svg>
-      <span className="text-xs font-semibold tabular-nums text-moss">{shown}</span>
+      <span className="text-[11px] font-semibold tabular-nums">{shown}%</span>
     </div>
   );
 }
@@ -109,26 +109,26 @@ export function AgentPreview() {
 
   return (
     <div className="relative">
-      {/* Soft trail glow behind the window */}
-      <div aria-hidden className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-trail-soft via-transparent to-moss-soft opacity-80 blur-2xl" />
+      {/* Soft violet glow behind the window */}
+      <div aria-hidden className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-primary/20 via-transparent to-primary/10 blur-2xl" />
 
-      <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_30px_80px_-30px_rgba(20,32,46,0.35)]">
-        <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <div className="flex items-center gap-2 text-sm font-medium">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_30px_80px_-30px_rgba(76,29,149,0.35)]">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
+          <div className="flex items-center gap-2 text-sm font-semibold tracking-tight">
             <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-moss opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-moss" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
+              <span className="relative inline-flex size-2 rounded-full bg-primary" />
             </span>
             Pathwise agent
           </div>
-          <span className="rounded-full bg-trail-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-trail">
+          <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">
             Pro
           </span>
         </div>
 
         <div className="flex min-h-[25rem] flex-col gap-3 p-5 text-sm">
           {/* The visitor's request */}
-          <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-background">
+          <div className="ml-auto max-w-[85%] rounded-2xl bg-primary px-4 py-2.5 leading-6 text-primary-foreground">
             <TypedText key={loop} text={PROMPT} />
           </div>
 
@@ -139,9 +139,9 @@ export function AgentPreview() {
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="flex w-fit items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-muted"
+                className="flex w-fit items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground"
               >
-                {after("matches") ? <Check className="size-3.5 text-moss" /> : <Search className="size-3.5 animate-pulse" />}
+                {after("matches") ? <Check className="size-3.5 text-success" /> : <Search className="size-3.5 animate-pulse" />}
                 {after("matches") ? "Searched 1,240 open roles" : "Searching roles that match your profile…"}
               </motion.div>
             ) : null}
@@ -157,18 +157,18 @@ export function AgentPreview() {
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0 }}
                       transition={{ delay: i * 0.25, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                      className="flex items-center gap-3 rounded-2xl border border-line bg-background/60 px-3 py-2.5"
+                      className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm"
                     >
                       <ScoreRing score={m.score} delay={0.2 + i * 0.25} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{m.role}</p>
-                        <p className="truncate text-xs text-muted">
+                        <p className="truncate font-semibold leading-5">{m.role}</p>
+                        <p className="truncate text-xs text-muted-foreground">
                           {m.company} · {m.place}
                         </p>
                       </div>
                       <div className="hidden gap-1 sm:flex">
                         {m.skills.slice(0, 2).map((s) => (
-                          <span key={s} className="rounded-full bg-moss-soft px-2 py-0.5 text-[11px] text-moss">
+                          <span key={s} className="rounded-md bg-success-soft px-1.5 py-0.5 text-[11px] font-medium text-success">
                             {s}
                           </span>
                         ))}
@@ -187,16 +187,16 @@ export function AgentPreview() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.45 }}
-                className="mr-auto max-w-[92%] rounded-2xl rounded-bl-md border border-line bg-background/60 p-3"
+                className="mr-auto max-w-[92%] rounded-2xl bg-muted p-3"
               >
-                <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-trail">
+                <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-primary">
                   <Sparkles className="size-3.5" /> Resume tweak for Northwind Labs
                 </p>
-                <p className="flex gap-2 text-xs">
-                  <FileText className="mt-0.5 size-3.5 shrink-0 text-muted" />
+                <p className="flex gap-2 text-xs leading-5">
+                  <FileText className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                   <span>
-                    <span className="text-muted line-through decoration-trail/60">Built UI components.</span>{" "}
-                    <span className="rounded bg-moss-soft px-1 text-moss">
+                    <span className="text-muted-foreground line-through decoration-destructive/60">Built UI components.</span>{" "}
+                    <span className="rounded bg-success-soft px-1 text-success">
                       Led a 40-component React design system adopted by 6 product teams.
                     </span>
                   </span>

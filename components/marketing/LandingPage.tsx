@@ -15,6 +15,7 @@ import {
 import { MotionConfig, motion, useScroll, useTransform } from "motion/react";
 import Link from "next/link";
 import { useRef } from "react";
+import { Button } from "@/components/ui/button";
 import { AgentPreview } from "./AgentPreview";
 import { MarketingFooter } from "./MarketingFooter";
 import { MarketingNav } from "./MarketingNav";
@@ -50,12 +51,26 @@ export function LandingPage() {
   );
 }
 
+/** Small violet label above a section heading. */
+function Eyebrow({ children }: { readonly children: React.ReactNode }) {
+  return <p className="text-sm font-medium text-primary">{children}</p>;
+}
+
 function Hero({ signedIn }: { readonly signedIn: boolean }) {
   const words = ["Find", "the", "work", "that", "fits", "you."];
   return (
     <section className="relative overflow-hidden">
+      {/* Soft violet glow behind the headline */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-40 left-1/2 h-[36rem] w-[64rem] -translate-x-1/2 rounded-full bg-primary/15 blur-3xl"
+      />
       {/* Dotted trail drawn across the hero */}
-      <svg aria-hidden viewBox="0 0 1200 600" className="pointer-events-none absolute inset-0 -z-0 h-full w-full text-line">
+      <svg
+        aria-hidden
+        viewBox="0 0 1200 600"
+        className="pointer-events-none absolute inset-0 h-full w-full text-border-strong"
+      >
         <motion.path
           d="M -20 520 C 260 520, 300 300, 560 320 S 900 120, 1240 80"
           fill="none"
@@ -69,25 +84,25 @@ function Hero({ signedIn }: { readonly signedIn: boolean }) {
         />
       </svg>
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pb-24 pt-16 lg:grid-cols-12 lg:pt-24">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 pb-20 pt-16 lg:grid-cols-12 lg:pt-24">
         <div className="lg:col-span-6">
           <motion.p
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: EASE }}
-            className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted"
+            className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground"
           >
-            <Route className="size-3.5 text-trail" /> Your AI career agent
+            <Route className="size-3.5 text-primary" /> Your AI career agent
           </motion.p>
 
-          <h1 className="font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+          <h1 className="text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
             {words.map((word, i) => (
               <motion.span
                 key={word}
                 initial={{ opacity: 0, y: 28, filter: "blur(6px)" }}
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 transition={{ delay: 0.1 + i * 0.08, duration: 0.6, ease: EASE }}
-                className={`mr-[0.22em] inline-block ${word === "fits" ? "italic text-trail" : ""}`}
+                className={`mr-[0.22em] inline-block ${word === "fits" ? "text-primary" : ""}`}
               >
                 {word}
               </motion.span>
@@ -98,7 +113,7 @@ function Hero({ signedIn }: { readonly signedIn: boolean }) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.7, duration: 0.6, ease: EASE }}
-            className="mt-6 max-w-lg text-lg leading-relaxed text-muted"
+            className="mt-6 max-w-lg text-base leading-7 text-muted-foreground"
           >
             Pathwise reads your profile, ranks open roles by how well they actually fit, rewrites
             your resume for each one and drafts the cover letter, so you only spend time on
@@ -111,30 +126,26 @@ function Hero({ signedIn }: { readonly signedIn: boolean }) {
             transition={{ delay: 0.85, duration: 0.6, ease: EASE }}
             className="mt-8 flex flex-wrap items-center gap-3"
           >
-            <Link
-              href={signedIn ? "/chat" : "/sign-up"}
-              className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-background transition-transform hover:-translate-y-0.5"
-            >
-              {signedIn ? "Open Pathwise" : "Start free"}
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <a
-              href="#how"
-              className="inline-flex h-12 items-center rounded-full border border-line px-6 text-sm font-medium transition-colors hover:bg-surface"
-            >
-              See how it works
-            </a>
+            <Button asChild className="group">
+              <Link href={signedIn ? "/chat" : "/sign-up"}>
+                {signedIn ? "Open Pathwise" : "Start free"}
+                <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <a href="#how">See how it works</a>
+            </Button>
           </motion.div>
 
           <motion.ul
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 1.1, duration: 0.6 }}
-            className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted"
+            className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground"
           >
             {["No organization needed", "Free to start", "Cancel Pro anytime"].map((t) => (
               <li key={t} className="flex items-center gap-1.5">
-                <Check className="size-4 text-moss" /> {t}
+                <Check className="size-4 text-primary" /> {t}
               </li>
             ))}
           </motion.ul>
@@ -177,17 +188,19 @@ function HowItWorks() {
   const progress = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
   return (
-    <section id="how" className="scroll-mt-20 border-y border-line bg-surface">
+    <section id="how" className="scroll-mt-20 border-y border-border bg-card">
       <div className="mx-auto max-w-6xl px-6 py-24">
         <motion.div {...reveal} className="max-w-2xl">
-          <p className="text-sm font-medium text-trail">How it works</p>
-          <h2 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">Three stops from profile to offer.</h2>
+          <Eyebrow>How it works</Eyebrow>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            Three stops from profile to offer.
+          </h2>
         </motion.div>
 
         <div ref={ref} className="relative mt-14 grid gap-10 md:grid-cols-3">
           {/* The path filling in as you scroll */}
-          <div aria-hidden className="absolute left-0 right-0 top-6 hidden h-0.5 bg-line md:block">
-            <motion.div style={{ scaleX: progress }} className="h-full origin-left bg-trail" />
+          <div aria-hidden className="absolute left-0 right-0 top-5 hidden h-px bg-border md:block">
+            <motion.div style={{ scaleX: progress }} className="h-full origin-left bg-primary" />
           </div>
 
           {STEPS.map((step, i) => (
@@ -197,12 +210,12 @@ function HowItWorks() {
               transition={{ ...reveal.transition, delay: i * 0.12 }}
               className="relative"
             >
-              <div className="relative z-10 grid size-12 place-items-center rounded-full border border-line bg-background">
-                <step.icon className="size-5 text-trail" />
+              <div className="relative z-10 grid size-10 place-items-center rounded-full border border-border bg-card">
+                <step.icon className="size-4 text-primary" />
               </div>
-              <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-muted">Step {i + 1}</p>
-              <h3 className="mt-1 text-xl font-semibold">{step.title}</h3>
-              <p className="mt-2 leading-relaxed text-muted">{step.body}</p>
+              <p className="mt-5 text-xs font-medium text-muted-foreground">Step {i + 1}</p>
+              <h3 className="mt-1 text-base font-semibold tracking-tight">{step.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.body}</p>
             </motion.div>
           ))}
         </div>
@@ -225,24 +238,27 @@ function Features() {
     <section id="features" className="scroll-mt-20">
       <div className="mx-auto max-w-6xl px-6 py-24">
         <motion.div {...reveal} className="max-w-2xl">
-          <p className="text-sm font-medium text-trail">Features</p>
-          <h2 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">
-            Everything a good career coach would do, <span className="italic">on demand.</span>
+          <Eyebrow>Features</Eyebrow>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            Everything a good career coach would do,{" "}
+            <span className="text-muted-foreground">on demand.</span>
           </h2>
         </motion.div>
 
-        <div className="mt-14 grid gap-px overflow-hidden rounded-3xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f, i) => (
             <motion.div
               key={f.title}
               {...reveal}
               transition={{ ...reveal.transition, delay: (i % 3) * 0.08 }}
               whileHover={{ y: -3 }}
-              className="group bg-surface p-7"
+              className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-border-strong"
             >
-              <f.icon className="size-6 text-moss transition-colors group-hover:text-trail" />
-              <h3 className="mt-5 text-lg font-semibold">{f.title}</h3>
-              <p className="mt-2 leading-relaxed text-muted">{f.body}</p>
+              <div className="grid size-9 place-items-center rounded-xl bg-accent">
+                <f.icon className="size-4 text-accent-foreground" />
+              </div>
+              <h3 className="mt-5 text-sm font-semibold tracking-tight">{f.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{f.body}</p>
             </motion.div>
           ))}
         </div>
@@ -256,21 +272,23 @@ function PricingTeaser({ signedIn }: { readonly signedIn: boolean }) {
   const pro = ["Everything in Free", "The Pathwise AI agent", "Ranked matches with reasons", "Resume rewrites and cover letters"];
 
   return (
-    <section id="pricing" className="scroll-mt-20 border-t border-line bg-surface">
+    <section id="pricing" className="scroll-mt-20 border-t border-border bg-card">
       <div className="mx-auto max-w-6xl px-6 py-24">
         <motion.div {...reveal} className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-medium text-trail">Pricing</p>
-          <h2 className="mt-2 font-display text-4xl tracking-tight sm:text-5xl">Start free. Bring in the agent when you&apos;re ready.</h2>
+          <Eyebrow>Pricing</Eyebrow>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            Start free. Bring in the agent when you&apos;re ready.
+          </h2>
         </motion.div>
 
-        <div className="mx-auto mt-14 grid max-w-4xl gap-6 md:grid-cols-2">
-          <motion.div {...reveal} className="rounded-3xl border border-line bg-background p-8">
-            <h3 className="text-lg font-semibold">Free</h3>
-            <p className="mt-2 font-display text-5xl">$0</p>
-            <ul className="mt-6 space-y-3 text-sm">
+        <div className="mx-auto mt-14 grid max-w-4xl gap-4 md:grid-cols-2">
+          <motion.div {...reveal} className="rounded-2xl border border-border bg-background p-6">
+            <h3 className="text-sm font-semibold tracking-tight">Free</h3>
+            <p className="mt-2 text-4xl font-semibold tracking-tight">$0</p>
+            <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
               {free.map((f) => (
                 <li key={f} className="flex gap-2">
-                  <Check className="size-4 shrink-0 text-moss" /> {f}
+                  <Check className="size-4 shrink-0 text-foreground" /> {f}
                 </li>
               ))}
             </ul>
@@ -279,28 +297,27 @@ function PricingTeaser({ signedIn }: { readonly signedIn: boolean }) {
           <motion.div
             {...reveal}
             transition={{ ...reveal.transition, delay: 0.1 }}
-            className="relative rounded-3xl border border-ink bg-ink p-8 text-background"
+            className="relative rounded-2xl border border-primary/40 bg-background p-6 shadow-[0_0_0_4px_var(--accent)]"
           >
-            <span className="absolute right-6 top-6 rounded-full bg-trail px-2.5 py-0.5 text-xs font-semibold text-white">
+            <span className="absolute right-6 top-6 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-accent-foreground">
               Unlocks the agent
             </span>
-            <h3 className="text-lg font-semibold">Pro</h3>
-            <p className="mt-2 font-display text-5xl">
-              $12<span className="font-sans text-base opacity-70">/month</span>
+            <h3 className="text-sm font-semibold tracking-tight">Pro</h3>
+            <p className="mt-2 text-4xl font-semibold tracking-tight">
+              $12<span className="text-sm font-normal text-muted-foreground">/month</span>
             </p>
-            <ul className="mt-6 space-y-3 text-sm">
+            <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
               {pro.map((f) => (
                 <li key={f} className="flex gap-2">
-                  <Check className="size-4 shrink-0 text-trail" /> {f}
+                  <Check className="size-4 shrink-0 text-primary" /> {f}
                 </li>
               ))}
             </ul>
-            <Link
-              href={signedIn ? "/pricing" : "/sign-up"}
-              className="mt-8 inline-flex h-11 items-center gap-2 rounded-full bg-background px-5 text-sm font-medium text-foreground transition-transform hover:-translate-y-0.5"
-            >
-              {signedIn ? "Upgrade to Pro" : "Start free, upgrade anytime"} <ArrowRight className="size-4" />
-            </Link>
+            <Button asChild className="mt-8">
+              <Link href={signedIn ? "/pricing" : "/sign-up"}>
+                {signedIn ? "Upgrade to Pro" : "Start free, upgrade anytime"} <ArrowRight />
+              </Link>
+            </Button>
           </motion.div>
         </div>
       </div>

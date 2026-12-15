@@ -1,3 +1,5 @@
+import { PageLoading } from "@/components/app/PageLoading";
+
 export default function Loading() {
-  return <p className="mx-auto mt-24 text-sm text-muted">Loading the role…</p>;
+  return <PageLoading label="Loading the role…" cards={1} />;
 }

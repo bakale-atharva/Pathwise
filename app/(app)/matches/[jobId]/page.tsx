@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ScoreBadge, ScoreBreakdown } from "@/components/matches/ScoreBreakdown";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { requirePro } from "@/lib/agent-access";
@@ -39,55 +41,54 @@ export default async function JobDetailPage({ params }: PageProps<"/matches/[job
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <Link
-        href="/matches"
-        className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        All matches
-      </Link>
+      <Button asChild variant="ghost" size="sm" className="-ml-3">
+        <Link href="/matches">
+          <ArrowLeft aria-hidden />
+          All matches
+        </Link>
+      </Button>
 
       <header className="mt-6">
         {job.company ? (
-          <p className="text-sm font-medium text-trail">{job.company.name}</p>
+          <p className="text-sm font-medium text-primary">{job.company.name}</p>
         ) : null}
-        <h1 className="mt-2 font-display text-4xl tracking-tight">{job.title}</h1>
-        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="size-3.5" aria-hidden />
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight">{job.title}</h1>
+        <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="mr-1 inline-flex items-center gap-1">
+            <MapPin className="size-3" aria-hidden />
             {job.location}
           </span>
-          <span>{REMOTE_LABELS[job.remoteType]}</span>
-          <span>{SENIORITY_LABELS[job.seniority]}</span>
-          <span>{EMPLOYMENT_LABELS[job.employmentType]}</span>
-          {salary ? <span>{salary}</span> : null}
-          <span>Posted {timeAgo(job.postedAt)}</span>
-        </p>
+          <Badge variant="outline">{REMOTE_LABELS[job.remoteType]}</Badge>
+          <Badge variant="outline">{SENIORITY_LABELS[job.seniority]}</Badge>
+          <Badge variant="outline">{EMPLOYMENT_LABELS[job.employmentType]}</Badge>
+          {salary ? <Badge variant="outline">{salary}</Badge> : null}
+          <span className="ml-1">Posted {timeAgo(job.postedAt)}</span>
+        </div>
         {job.status === "closed" ? (
           <Badge variant="destructive" className="mt-3">No longer accepting applications</Badge>
         ) : null}
       </header>
 
-      <section className="mt-8 rounded-2xl border border-line bg-surface p-5" aria-label="Your fit">
+      <Card className="mt-8" aria-label="Your fit">
         {match ? (
           <>
             <div className="flex items-center gap-4">
-              <ScoreBadge score={match.score} />
+              <ScoreBadge score={match.score} className="size-14" />
               <div>
-                <p className="font-medium">{fitLabel(match.score)}</p>
-                <p className="text-sm text-muted">Scored {timeAgo(match.computedAt)}</p>
+                <p className="text-sm font-semibold tracking-tight">{fitLabel(match.score)}</p>
+                <p className="text-xs text-muted-foreground">Scored {timeAgo(match.computedAt)}</p>
               </div>
             </div>
             <ScoreBreakdown
-              className="mt-4"
+              className="mt-5"
               semanticScore={match.semanticScore}
               skillScore={match.skillScore}
             />
             {match.reasons.length > 0 ? (
-              <ul className="mt-4 space-y-1 text-sm">
+              <ul className="mt-5 space-y-1.5 text-sm leading-6 text-muted-foreground">
                 {match.reasons.map((reason) => (
                   <li key={reason} className="flex gap-2">
-                    <span className="mt-2 size-1 shrink-0 rounded-full bg-trail" aria-hidden />
+                    <span className="mt-2.5 size-1 shrink-0 rounded-full bg-primary" aria-hidden />
                     {reason}
                   </li>
                 ))}
@@ -95,62 +96,62 @@ export default async function JobDetailPage({ params }: PageProps<"/matches/[job
             ) : null}
           </>
         ) : (
-          <p className="text-sm text-muted">
+          <p className="text-sm text-muted-foreground">
             This role hasn&apos;t been scored against your profile yet. Refresh your matches to
             score it.
           </p>
         )}
-      </section>
+      </Card>
 
       {job.skills.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="font-medium">Skills</h2>
-          <div className="mt-3 flex flex-wrap gap-1.5">
+        <section className="mt-10">
+          <h2 className="text-sm font-semibold tracking-tight">Skills</h2>
+          <div className="mt-3 flex flex-wrap gap-1">
             {job.skills.map((skill) => (
               <Badge
                 key={skill}
-                variant={matched.has(skill) ? "secondary" : "outline"}
-                className={missing.has(skill) ? "text-muted" : undefined}
+                shape="chip"
+                variant={
+                  matched.has(skill.toLowerCase())
+                    ? "success"
+                    : missing.has(skill.toLowerCase())
+                      ? "warning"
+                      : "secondary"
+                }
               >
-                {matched.has(skill) ? "✓ " : ""}
+                {matched.has(skill.toLowerCase()) ? "✓ " : ""}
                 {skill}
               </Badge>
             ))}
           </div>
           {match ? (
-            <p className="mt-2 text-xs text-muted">
-              Green skills are on your profile; outlined ones you&apos;d still need.
+            <p className="mt-2 text-xs text-muted-foreground">
+              Green skills are on your profile; amber ones you&apos;d still need.
             </p>
           ) : null}
         </section>
       ) : null}
 
-      <section className="mt-8">
-        <h2 className="font-medium">About the role</h2>
-        <p className="mt-3 whitespace-pre-line leading-relaxed text-foreground/90">{job.description}</p>
+      <section className="mt-10">
+        <h2 className="text-sm font-semibold tracking-tight">About the role</h2>
+        <p className="mt-3 whitespace-pre-line text-sm leading-7 text-muted-foreground">{job.description}</p>
       </section>
 
       <List title="Requirements" items={job.requirements} />
       <List title="Nice to have" items={job.niceToHave} />
 
-      <div className="mt-10 flex flex-wrap gap-3">
+      <div className="mt-12 flex flex-wrap gap-3 border-t border-border pt-8">
         {job.applyUrl && job.status === "open" ? (
-          <a
-            href={job.applyUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-background"
-          >
-            Apply
-            <ExternalLink className="size-4" aria-hidden />
-          </a>
+          <Button asChild>
+            <a href={job.applyUrl} target="_blank" rel="noreferrer">
+              Apply
+              <ExternalLink aria-hidden />
+            </a>
+          </Button>
         ) : null}
-        <Link
-          href="/chat"
-          className="inline-flex items-center rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-medium hover:border-ink/30"
-        >
-          Ask the agent about this role
-        </Link>
+        <Button asChild variant="secondary">
+          <Link href="/chat">Ask the agent about this role</Link>
+        </Button>
       </div>
     </main>
   );
@@ -159,9 +160,9 @@ export default async function JobDetailPage({ params }: PageProps<"/matches/[job
 function List({ title, items }: { readonly title: string; readonly items: readonly string[] }) {
   if (items.length === 0) return null;
   return (
-    <section className="mt-8">
-      <h2 className="font-medium">{title}</h2>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-foreground/90">
+    <section className="mt-10">
+      <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+      <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-muted-foreground marker:text-primary">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}

@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, Compass, Loader2 } fro
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { inputClassName, textareaClassName } from "@/components/ui/field";
 import {
   completeCandidateOnboarding,
   completeEmployerOnboarding,
@@ -14,6 +16,9 @@ import {
 type Step = "role" | "profile" | "organization" | "done";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+const TITLE = "text-3xl font-semibold tracking-tight";
+const LEAD = "mt-3 text-sm leading-6 text-muted-foreground";
 
 const slide = {
   initial: { opacity: 0, x: 40 },
@@ -54,9 +59,9 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
         {/* Progress along the path */}
         <div className="mb-10 flex items-center gap-2" aria-label={`Step ${index + 1} of ${steps.length}`}>
           {steps.map((s, i) => (
-            <div key={s} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+            <div key={s} className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
               <motion.div
-                className="h-full bg-trail"
+                className="h-full rounded-full bg-primary"
                 initial={false}
                 animate={{ width: i <= index ? "100%" : "0%" }}
                 transition={{ duration: 0.5, ease: EASE }}
@@ -68,10 +73,10 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
         <AnimatePresence mode="wait">
           {step === "role" ? (
             <motion.section key="role" {...slide}>
-              <h1 className="font-display text-4xl tracking-tight">
+              <h1 className={TITLE}>
                 Welcome{firstName ? `, ${firstName}` : ""}. What brings you here?
               </h1>
-              <p className="mt-3 text-muted">This shapes what Pathwise sets up for you. You can change it later.</p>
+              <p className={LEAD}>This shapes what Pathwise sets up for you. You can change it later.</p>
 
               <div className="mt-8 grid gap-4 sm:grid-cols-2">
                 <RoleCard
@@ -94,24 +99,20 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
                   }}
                 />
               </div>
-              {error ? <p className="mt-4 text-sm text-red-600">{error}</p> : null}
+              {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
             </motion.section>
           ) : null}
 
           {step === "profile" ? (
             <motion.section key="profile" {...slide}>
-              <button
-                type="button"
-                onClick={() => setStep("role")}
-                className="mb-6 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
-              >
-                <ArrowLeft className="size-4" /> Back
-              </button>
-              <h1 className="font-display text-4xl tracking-tight">Tell us where you&apos;re headed.</h1>
-              <p className="mt-3 text-muted">The agent uses this to rank roles and tailor your applications.</p>
+              <Button type="button" variant="ghost" size="sm" className="-ml-3 mb-6" onClick={() => setStep("role")}>
+                <ArrowLeft /> Back
+              </Button>
+              <h1 className={TITLE}>Tell us where you&apos;re headed.</h1>
+              <p className={LEAD}>The agent uses this to rank roles and tailor your applications.</p>
 
               <form
-                className="mt-8 space-y-5"
+                className="mt-8 space-y-5 rounded-2xl border border-border bg-card p-6"
                 action={(form) =>
                   startTransition(async () => finish(await completeCandidateOnboarding(form), "done"))
                 }
@@ -130,7 +131,7 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
                     <select
                       name="remotePreference"
                       defaultValue="any"
-                      className="mt-1.5 h-11 w-full rounded-xl border border-line bg-surface px-3 outline-none focus:border-trail"
+                      className={inputClassName}
                     >
                       <option value="any">Open to anything</option>
                       <option value="remote">Remote</option>
@@ -141,34 +142,30 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
                 </div>
                 <label className="block text-sm">
                   <span className="font-medium">About you</span>{" "}
-                  <span className="text-muted">(optional)</span>
+                  <span className="text-muted-foreground">(optional)</span>
                   <textarea
                     name="summary"
                     rows={3}
                     maxLength={1000}
                     placeholder="A sentence or two about what you've done and what you want next."
-                    className="mt-1.5 w-full rounded-xl border border-line bg-surface px-3 py-2 outline-none focus:border-trail"
+                    className={textareaClassName}
                   />
                 </label>
 
-                {error ? <p className="text-sm text-red-600">{error}</p> : null}
+                {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-                <button
-                  type="submit"
-                  disabled={pending}
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-background disabled:opacity-60"
-                >
-                  {pending ? <Loader2 className="size-4 animate-spin" /> : null}
-                  Save and continue <ArrowRight className="size-4" />
-                </button>
+                <Button type="submit" disabled={pending}>
+                  {pending ? <Loader2 className="animate-spin" /> : null}
+                  Save and continue <ArrowRight />
+                </Button>
               </form>
             </motion.section>
           ) : null}
 
           {step === "organization" ? (
             <motion.section key="organization" {...slide}>
-              <h1 className="font-display text-4xl tracking-tight">Bring your team? (optional)</h1>
-              <p className="mt-3 text-muted">
+              <h1 className={TITLE}>Bring your team? (optional)</h1>
+              <p className={LEAD}>
                 An organization lets you invite teammates. You don&apos;t need one to use Pathwise, and you can
                 create it later from the header.
               </p>
@@ -178,13 +175,9 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
                   afterCreateOrganizationUrl={hasAgent ? "/chat" : "/pricing"}
                 />
               </div>
-              <button
-                type="button"
-                onClick={() => setStep("done")}
-                className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-muted underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Skip for now <ArrowRight className="size-4" />
-              </button>
+              <Button type="button" variant="ghost" size="sm" className="mt-6 -ml-3" onClick={() => setStep("done")}>
+                Skip for now <ArrowRight />
+              </Button>
             </motion.section>
           ) : null}
 
@@ -194,23 +187,23 @@ export function Onboarding({ firstName }: { readonly firstName: string | null })
                 initial={{ scale: 0.6, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: "spring", stiffness: 260, damping: 18 }}
-                className="mx-auto grid size-16 place-items-center rounded-full bg-moss-soft"
+                className="mx-auto grid size-14 place-items-center rounded-2xl bg-accent"
               >
-                <Check className="size-8 text-moss" />
+                <Check className="size-7 text-accent-foreground" />
               </motion.div>
-              <h1 className="mt-6 font-display text-4xl tracking-tight">You&apos;re on the path.</h1>
-              <p className="mx-auto mt-3 max-w-md text-muted">
+              <h1 className={`mt-6 ${TITLE}`}>You&apos;re on the path.</h1>
+              <p className={`mx-auto max-w-md ${LEAD}`}>
                 {hasAgent
                   ? "Your agent is ready. Ask it for your best matches to start."
                   : "Pro unlocks the AI agent that ranks matches, rewrites your resume and drafts cover letters."}
               </p>
-              <button
+              <Button
                 type="button"
+                className="mt-8"
                 onClick={() => router.replace(hasAgent ? "/chat" : "/pricing")}
-                className="mt-8 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-6 text-sm font-medium text-background"
               >
-                {hasAgent ? "Open the agent" : "See Pro"} <ArrowRight className="size-4" />
-              </button>
+                {hasAgent ? "Open the agent" : "See Pro"} <ArrowRight />
+              </Button>
             </motion.section>
           ) : null}
         </AnimatePresence>
@@ -239,11 +232,13 @@ function RoleCard({
       disabled={disabled}
       whileHover={{ y: -3 }}
       whileTap={{ scale: 0.98 }}
-      className="group rounded-2xl border border-line bg-surface p-5 text-left transition-colors hover:border-trail disabled:opacity-60"
+      className="group rounded-2xl border border-border bg-card p-6 text-left transition-colors hover:border-primary/50 hover:shadow-[0_0_0_4px_var(--accent)] disabled:opacity-60"
     >
-      <Icon className="size-6 text-moss transition-colors group-hover:text-trail" />
-      <p className="mt-4 text-lg font-semibold">{title}</p>
-      <p className="mt-1 text-sm leading-relaxed text-muted">{body}</p>
+      <div className="grid size-9 place-items-center rounded-xl bg-accent">
+        <Icon className="size-4 text-accent-foreground" />
+      </div>
+      <p className="mt-5 text-sm font-semibold tracking-tight">{title}</p>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">{body}</p>
     </motion.button>
   );
 }
@@ -256,11 +251,8 @@ function Field({
   return (
     <label className="block text-sm">
       <span className="font-medium">{label}</span>
-      {hint ? <span className="text-muted"> ({hint.toLowerCase()})</span> : null}
-      <input
-        {...input}
-        className="mt-1.5 h-11 w-full rounded-xl border border-line bg-surface px-3 outline-none focus:border-trail"
-      />
+      {hint ? <span className="text-muted-foreground"> ({hint.toLowerCase()})</span> : null}
+      <input {...input} className={inputClassName} />
     </label>
   );
 }

@@ -1,7 +1,9 @@
 import { fetchQuery } from "convex/nextjs";
 import Link from "next/link";
 import { Suspense } from "react";
+import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { MatchCard, type MatchCardData } from "@/components/matches/MatchCard";
+import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
 import { requirePro } from "@/lib/agent-access";
 import { convexAuth } from "@/lib/convex-server";
@@ -54,34 +56,37 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-trail">Matches</p>
-          <h1 className="mt-2 font-display text-4xl tracking-tight">Roles that fit you</h1>
-          <p className="mt-3 max-w-xl text-muted">
+      <PageHeader
+        eyebrow="Matches"
+        title="Roles that fit you"
+        description={
+          <>
             Every open role scored on meaning and hard fit against your{" "}
-            <Link href="/profile" className="font-medium text-foreground underline underline-offset-4">
+            <Link href="/profile" className="font-medium text-primary underline-offset-4 hover:underline">
               profile
             </Link>
             .{computedAt ? ` Last scored ${timeAgo(computedAt)}.` : ""}
-          </p>
-        </div>
-        {hasProfile ? <RefreshButton /> : null}
-      </div>
+          </>
+        }
+        actions={hasProfile ? <RefreshButton /> : null}
+      />
 
       {!hasProfile ? (
         <EmptyState
           title="Add a career profile to get matches"
           body="Matches are scored from your skills, experience, target roles and work style."
-          href="/profile"
-          cta="Go to your profile"
+          action={
+            <Button asChild size="sm">
+              <Link href="/profile">Go to your profile</Link>
+            </Button>
+          }
         />
       ) : (
         <>
           {meaningPaused ? (
             <p
               role="note"
-              className="mt-6 rounded-xl border border-trail/30 bg-trail-soft px-4 py-3 text-sm"
+              className="mt-6 rounded-2xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm leading-6"
             >
               <span className="font-medium">Meaning scores are paused.</span> They come from a free
               service that has hit its daily limit, so roles are ranked on hard fit (skills,
@@ -119,32 +124,5 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
         </>
       )}
     </main>
-  );
-}
-
-function EmptyState({
-  title,
-  body,
-  href,
-  cta,
-}: {
-  readonly title: string;
-  readonly body: string;
-  readonly href?: string;
-  readonly cta?: string;
-}) {
-  return (
-    <div className="mt-10 rounded-2xl border border-dashed border-line bg-surface p-8 text-center">
-      <p className="font-medium">{title}</p>
-      <p className="mt-1 text-sm text-muted">{body}</p>
-      {href && cta ? (
-        <Link
-          href={href}
-          className="mt-4 inline-block rounded-full bg-ink px-4 py-2 text-sm font-medium text-background"
-        >
-          {cta}
-        </Link>
-      ) : null}
-    </div>
   );
 }

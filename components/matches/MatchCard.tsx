@@ -43,50 +43,53 @@ export function MatchCard({
   return (
     <article
       className={cn(
-        "group relative rounded-2xl border border-line bg-surface transition-colors hover:border-ink/30",
-        compact ? "p-4" : "p-5",
+        "group relative border border-border bg-card transition-colors hover:border-border-strong",
+        compact ? "rounded-xl p-3.5 shadow-sm" : "rounded-2xl p-6",
       )}
     >
       <div className="flex items-start gap-4">
-        <ScoreBadge score={match.score} />
+        <ScoreBadge score={match.score} className={compact ? "size-11" : undefined} />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-muted">
+          <p className="text-xs text-muted-foreground">
             {rank !== undefined ? `#${rank} · ` : ""}
             {fitLabel(match.score)}
           </p>
-          <h3 className="mt-0.5 font-medium leading-snug">
-            <Link href={`/matches/${match.jobId}`} className="after:absolute after:inset-0">
+          <h3 className="mt-0.5 text-sm font-semibold leading-5 tracking-tight">
+            <Link
+              href={`/matches/${match.jobId}`}
+              className="after:absolute after:inset-0 group-hover:text-primary"
+            >
               {match.title}
             </Link>
           </h3>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-            {match.company ? <span className="text-foreground">{match.company}</span> : null}
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            {match.company ? <span className="font-medium text-foreground">{match.company}</span> : null}
             <span className="inline-flex items-center gap-1">
-              <MapPin className="size-3.5" aria-hidden />
+              <MapPin className="size-3" aria-hidden />
               {match.location}
             </span>
-            <span>{REMOTE_LABELS[match.remoteType]}</span>
-            <span>{SENIORITY_LABELS[match.seniority]}</span>
-            {match.salary ? <span>{match.salary}</span> : null}
+            <Badge variant="outline">{REMOTE_LABELS[match.remoteType]}</Badge>
+            <Badge variant="outline">{SENIORITY_LABELS[match.seniority]}</Badge>
+            {match.salary ? <Badge variant="outline">{match.salary}</Badge> : null}
           </p>
         </div>
         <ArrowUpRight
-          className="size-4 shrink-0 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
           aria-hidden
         />
       </div>
 
       <ScoreBreakdown
-        className="mt-4"
+        className={compact ? "mt-3" : "mt-5"}
         semanticScore={match.semanticScore ?? undefined}
         skillScore={match.skillScore}
       />
 
       {!compact && match.reasons.length > 0 ? (
-        <ul className="mt-4 space-y-1 text-sm">
+        <ul className="mt-5 space-y-1.5 text-sm leading-6 text-muted-foreground">
           {match.reasons.map((reason) => (
             <li key={reason} className="flex gap-2">
-              <span className="mt-2 size-1 shrink-0 rounded-full bg-trail" aria-hidden />
+              <span className="mt-2.5 size-1 shrink-0 rounded-full bg-primary" aria-hidden />
               {reason}
             </li>
           ))}
@@ -94,14 +97,14 @@ export function MatchCard({
       ) : null}
 
       {match.matchedSkills.length + match.missingSkills.length > 0 ? (
-        <div className="mt-4 flex flex-wrap gap-1.5">
+        <div className={cn("flex flex-wrap gap-1", compact ? "mt-3" : "mt-5")}>
           {match.matchedSkills.slice(0, skillLimit).map((skill) => (
-            <Badge key={`has-${skill}`} variant="secondary">
+            <Badge key={`has-${skill}`} variant="success" shape="chip">
               {skill}
             </Badge>
           ))}
           {match.missingSkills.slice(0, skillLimit).map((skill) => (
-            <Badge key={`needs-${skill}`} variant="outline" className="text-muted">
+            <Badge key={`needs-${skill}`} variant="warning" shape="chip">
               needs {skill}
             </Badge>
           ))}

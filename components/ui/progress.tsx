@@ -4,7 +4,7 @@ import * as React from "react"
 import { Progress as ProgressPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 
-// shadcn/ui Progress, themed with the Pathwise palette (line track, moss fill).
+// shadcn/ui Progress: muted track, primary fill unless told otherwise.
 function Progress({
   className,
   indicatorClassName,
@@ -17,7 +17,7 @@ function Progress({
     <ProgressPrimitive.Root
       data-slot="progress"
       className={cn(
-        "relative h-2 w-full overflow-hidden rounded-full bg-line",
+        "relative h-1.5 w-full overflow-hidden rounded-full bg-muted",
         className
       )}
       value={value}
@@ -25,7 +25,7 @@ function Progress({
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className={cn("h-full w-full flex-1 bg-moss transition-all", indicatorClassName)}
+        className={cn("h-full w-full flex-1 rounded-full bg-primary transition-all", indicatorClassName)}
         style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
       />
     </ProgressPrimitive.Root>

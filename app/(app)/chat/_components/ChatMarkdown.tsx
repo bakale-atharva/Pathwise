@@ -25,22 +25,25 @@ const components: Components = {
   h2: styled("h3", "mt-3 mb-1 font-semibold first:mt-0"),
   h3: styled("h4", "mt-3 mb-1 font-semibold first:mt-0"),
   h4: styled("h4", "mt-3 mb-1 font-semibold first:mt-0"),
-  a: styled("a", "font-medium underline underline-offset-2", { target: "_blank", rel: "noreferrer" }),
-  blockquote: styled("blockquote", "my-2 border-l-2 border-line pl-3 text-muted"),
-  code: styled("code", "rounded bg-black/5 px-1 py-0.5 font-mono text-[0.9em]"),
+  a: styled("a", "font-medium text-primary underline-offset-2 hover:underline", {
+    target: "_blank",
+    rel: "noreferrer",
+  }),
+  blockquote: styled("blockquote", "my-2 border-l-2 border-primary/40 pl-3 text-muted-foreground"),
+  code: styled("code", "rounded-md bg-muted px-1 py-0.5 font-mono text-[0.9em]"),
   pre: styled(
     "pre",
-    "my-2 overflow-x-auto rounded-lg bg-black/5 p-3 text-sm [&_code]:bg-transparent [&_code]:p-0",
+    "my-2 overflow-x-auto rounded-xl border border-border bg-card p-3 text-xs [&_code]:bg-transparent [&_code]:p-0",
   ),
   table: styled("table", "my-2 block w-full overflow-x-auto border-collapse text-sm"),
-  th: styled("th", "border-b border-line px-2 py-1 text-left font-semibold"),
-  td: styled("td", "border-b border-line px-2 py-1"),
-  hr: styled("hr", "my-3 border-line"),
+  th: styled("th", "border-b border-border-strong px-2 py-1 text-left font-semibold"),
+  td: styled("td", "border-b border-border px-2 py-1"),
+  hr: styled("hr", "my-3 border-border"),
 };
 
 export function ChatMarkdown({ text }: { text: string }) {
   return (
-    <div className="leading-relaxed">
+    <div className="leading-6">
       <Markdown remarkPlugins={[remarkGfm]} components={components} skipHtml>
         {text}
       </Markdown>
