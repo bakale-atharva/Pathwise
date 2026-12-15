@@ -11,7 +11,14 @@ const isPreOnboardingRoute = createRouteMatcher([
   "/onboarding(.*)",
 ]);
 
-const isAppRoute = createRouteMatcher(["/chat(.*)", "/account(.*)", "/profile(.*)", "/onboarding(.*)"]);
+const isAppRoute = createRouteMatcher([
+  "/chat(.*)",
+  "/matches(.*)",
+  "/jobs(.*)",
+  "/account(.*)",
+  "/profile(.*)",
+  "/onboarding(.*)",
+]);
 
 export default clerkMiddleware(async (auth, req) => {
   const { isAuthenticated, sessionClaims, redirectToSignIn } = await auth();

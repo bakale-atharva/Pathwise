@@ -2,6 +2,7 @@
 
 import { useEveAgent } from "eve/react";
 import Link from "next/link";
+import { MATCH_TOOL, MatchResults, parseMatchOutput } from "./MatchResults";
 
 /**
  * Chat with the Pathwise eve agent.
@@ -52,6 +53,10 @@ export function Chat({ sessionId }: { readonly sessionId?: string }) {
                     {part.text}
                   </p>
                 );
+              }
+              if (part.type === "tool" && part.name === MATCH_TOOL && part.state === "completed") {
+                const cards = parseMatchOutput(part.output);
+                if (cards) return <MatchResults key={part.callId} cards={cards} />;
               }
               if (part.type === "tool" && part.kind !== "control") {
                 return (

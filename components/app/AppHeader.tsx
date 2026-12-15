@@ -47,6 +47,9 @@ export function AppHeader() {
               Upgrade to Pro
             </Link>
           ) : null}
+          <Link href="/matches" className="text-muted hover:text-foreground">
+            Matches
+          </Link>
           <Link href="/chat" className="text-muted hover:text-foreground">
             Agent
           </Link>

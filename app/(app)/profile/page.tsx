@@ -2,14 +2,15 @@ import { auth } from "@clerk/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
 import Link from "next/link";
 import { api } from "@/convex/_generated/api";
+import { convexAuth } from "@/lib/convex-server";
 import { ProfileForm } from "./_components/ProfileForm";
 
 export const metadata = { title: "Your profile — Pathwise" };
 
 /** View and edit the career profile the agent works from. */
 export default async function ProfilePage() {
-  const { getToken } = await auth.protect();
-  const user = await fetchQuery(api.users.current, {}, { token: (await getToken()) ?? undefined });
+  await auth.protect();
+  const user = await fetchQuery(api.users.current, {}, await convexAuth());
 
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-12">
