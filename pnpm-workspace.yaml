@@ -1,2 +1,9 @@
 allowBuilds:
   esbuild: true
+  sharp: false
+minimumReleaseAgeExclude:
+  - eve@1.14.0
+
+overrides:
+  "@mongodb-js/zstd:optional": "-"
+  "node-liblzma:optional": "-"
