@@ -25,6 +25,7 @@ export function AppHeader() {
   const isPro = isLoaded && Boolean(has?.({ feature: "agent" }));
   // Organizations are only for people hiring; job seekers never see them.
   const isEmployer = user?.publicMetadata?.role === "employer";
+  const links = isEmployer ? [TEAM_LINK, ...APP_LINKS] : APP_LINKS;
 
   usePersonalAccountForCandidates(Boolean(isLoaded && isSignedIn && user && !isEmployer));
   useFreshEntitlements(Boolean(isLoaded && isSignedIn), isPro);
@@ -36,7 +37,7 @@ export function AppHeader() {
           <PathwiseLogo />
           <Show when="signed-in">
             <nav className="hidden items-center gap-1 sm:flex">
-              {APP_LINKS.map((link) => (
+              {links.map((link) => (
                 <NavLink key={link.href} href={link.href}>
                   {link.label}
                 </NavLink>
@@ -68,7 +69,7 @@ export function AppHeader() {
       {/* Small screens: the app links scroll in a row under the bar. */}
       <Show when="signed-in">
         <nav className="flex gap-1 overflow-x-auto px-4 pb-2 sm:hidden">
-          {APP_LINKS.map((link) => (
+          {links.map((link) => (
             <NavLink key={link.href} href={link.href}>
               {link.label}
             </NavLink>
@@ -90,6 +91,9 @@ const APP_LINKS = [
   { href: "/profile", label: "Profile" },
   { href: "/account", label: "Account" },
 ] as const;
+
+/** The hiring workspace; only employers see it. */
+const TEAM_LINK = { href: "/team", label: "Team" } as const;
 
 /** Muted nav link; the current section gets a soft violet pill. */
 function NavLink({ href, children }: { readonly href: string; readonly children: React.ReactNode }) {
