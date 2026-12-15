@@ -17,6 +17,7 @@ import {
   coverLetterDoc,
   coverLetterWithJob,
   jobWithCompany,
+  recomputeResult,
   resumeDoc,
   resumeSuggestionDoc,
   similarJob,
@@ -157,8 +158,8 @@ export const getJob = action({
 
 export const refreshMatches = action({
   args: caller,
-  returns: v.object({ matched: v.number() }),
-  handler: async (ctx, { secret, clerkUserId }): Promise<{ matched: number }> => {
+  returns: recomputeResult,
+  handler: async (ctx, { secret, clerkUserId }): Promise<Infer<typeof recomputeResult>> => {
     assertAgent(secret);
     return await ctx.runAction(internal.matches.recompute, { clerkUserId });
   },

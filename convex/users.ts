@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { requireUser, userByClerkId } from "./lib/users";
 import { userDoc } from "./lib/docs";
@@ -50,11 +51,18 @@ export const completeOnboarding = mutation({
     };
 
     const existing = await userByClerkId(ctx, identity.subject);
+    let userId;
     if (existing) {
       await ctx.db.patch("users", existing._id, fields);
-      return existing._id;
+      userId = existing._id;
+    } else {
+      userId = await ctx.db.insert("users", { clerkUserId: identity.subject, ...fields });
     }
-    return await ctx.db.insert("users", { clerkUserId: identity.subject, ...fields });
+
+    // Embed the new profile and score it against every open job, so matches
+    // are ready without waiting for the agent to ask for a refresh.
+    await ctx.scheduler.runAfter(0, internal.matches.recompute, { clerkUserId: identity.subject });
+    return userId;
   },
 });
 
@@ -95,6 +103,8 @@ export const updateMyProfile = mutation({
         (name) => known.get(name.toLowerCase()) ?? { name, level: "intermediate" as const },
       ),
     });
+    // Skills, roles and work style all feed the fit score: rescore.
+    await ctx.scheduler.runAfter(0, internal.matches.recompute, { clerkUserId: identity.subject });
     return null;
   },
 });
