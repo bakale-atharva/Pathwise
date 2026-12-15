@@ -2,7 +2,7 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { api } from "../../convex/_generated/api";
 import { asCaller, callAgentApi } from "../lib/pathwise";
-import { idOf, resumeSection } from "../lib/schemas";
+import { idOf, resumeSection, toId, toOptionalId } from "../lib/schemas";
 
 export default defineTool({
   description:
@@ -17,10 +17,10 @@ export default defineTool({
   }),
   execute: (input, ctx) =>
     asCaller(ctx, async (caller) => {
-      const suggestionId = await callAgentApi(api.agentApi.suggestResumeChange, {
+      await callAgentApi(api.agentApi.suggestResumeChange, {
         ...caller,
-        ...input,
+        ...input, resumeId: toId("resumes", input.resumeId), jobId: toOptionalId("jobs", input.jobId),
       });
-      return { suggestionId, status: "pending" };
+      return { saved: true, status: "pending", note: "The user can accept or reject it later." };
     }),
 });

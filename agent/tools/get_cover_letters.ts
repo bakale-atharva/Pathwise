@@ -2,7 +2,7 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { api } from "../../convex/_generated/api";
 import { asCaller, callAgentApi } from "../lib/pathwise";
-import { idOf } from "../lib/schemas";
+import { idOf, toOptionalId } from "../lib/schemas";
 
 export default defineTool({
   description:
@@ -10,7 +10,7 @@ export default defineTool({
   inputSchema: z.object({ jobId: idOf("jobs").optional() }),
   execute: ({ jobId }, ctx) =>
     asCaller(ctx, async (caller) => {
-      const letters = await callAgentApi(api.agentApi.getCoverLetters, { ...caller, jobId });
+      const letters = await callAgentApi(api.agentApi.getCoverLetters, { ...caller, jobId: toOptionalId("jobs", jobId) });
       return letters.map((l) => ({
         coverLetterId: l._id,
         jobId: l.jobId,

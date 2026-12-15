@@ -27,6 +27,36 @@ import {
 
 const BATCH_SIZE = 16;
 
+/**
+ * OpenRouter routing rule: only endpoints that cost nothing. With this, a
+ * request that could only be served by a paid endpoint is refused (404)
+ * instead of billed, even if the model id were changed by mistake.
+ */
+const FREE_ONLY = { max_price: { prompt: 0, completion: 0, request: 0, image: 0 } };
+
+type EmbeddingItem = { index: number; embedding: number[] };
+
+/** Checks the response shape at runtime instead of trusting `res.json()`'s `any`. */
+function readEmbeddings(body: unknown): EmbeddingItem[] {
+  if (typeof body !== "object" || body === null || !("data" in body) || !Array.isArray(body.data)) {
+    throw new Error("Embedding response has no data array.");
+  }
+  return body.data.map((item: unknown): EmbeddingItem => {
+    if (
+      typeof item === "object" &&
+      item !== null &&
+      "index" in item &&
+      typeof item.index === "number" &&
+      "embedding" in item &&
+      Array.isArray(item.embedding) &&
+      item.embedding.every((n: unknown) => typeof n === "number")
+    ) {
+      return { index: item.index, embedding: item.embedding };
+    }
+    throw new Error("Embedding response item is malformed.");
+  });
+}
+
 async function embedTexts(texts: string[]): Promise<number[][]> {
   if (!EMBEDDING_MODEL.endsWith(":free")) {
     throw new Error(`Embedding model "${EMBEDDING_MODEL}" is not a free model.`);
@@ -39,13 +69,14 @@ async function embedTexts(texts: string[]): Promise<number[][]> {
     const res = await fetch("https://openrouter.ai/api/v1/embeddings", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: EMBEDDING_MODEL, input: batch }),
+      body: JSON.stringify({ model: EMBEDDING_MODEL, input: batch, provider: FREE_ONLY }),
+      signal: AbortSignal.timeout(60_000),
     });
     if (!res.ok) {
       throw new Error(`Embedding request failed: ${res.status} ${await res.text()}`);
     }
-    const json = (await res.json()) as { data: { index: number; embedding: number[] }[] };
-    const sorted = [...json.data].sort((a, b) => a.index - b.index);
+    const items: unknown = await res.json();
+    const sorted = readEmbeddings(items).sort((a, b) => a.index - b.index);
     for (const item of sorted) {
       if (item.embedding.length !== EMBEDDING_DIMENSIONS) {
         throw new Error(

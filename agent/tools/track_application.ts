@@ -2,7 +2,7 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { api } from "../../convex/_generated/api";
 import { asCaller, callAgentApi } from "../lib/pathwise";
-import { applicationStatus, idOf } from "../lib/schemas";
+import { applicationStatus, idOf, toId } from "../lib/schemas";
 
 export default defineTool({
   description:
@@ -14,10 +14,10 @@ export default defineTool({
   }),
   execute: (input, ctx) =>
     asCaller(ctx, async (caller) => {
-      const applicationId = await callAgentApi(api.agentApi.trackApplication, {
+      await callAgentApi(api.agentApi.trackApplication, {
         ...caller,
-        ...input,
+        ...input, jobId: toId("jobs", input.jobId),
       });
-      return { applicationId, status: input.status };
+      return { saved: true, status: input.status };
     }),
 });

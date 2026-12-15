@@ -2,7 +2,7 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { api } from "../../convex/_generated/api";
 import { asCaller, callAgentApi } from "../lib/pathwise";
-import { idOf } from "../lib/schemas";
+import { idOf, toOptionalId } from "../lib/schemas";
 
 export default defineTool({
   description:
@@ -12,7 +12,7 @@ export default defineTool({
   }),
   execute: ({ resumeId }, ctx) =>
     asCaller(ctx, async (caller) => {
-      const resume = await callAgentApi(api.agentApi.getResume, { ...caller, resumeId });
+      const resume = await callAgentApi(api.agentApi.getResume, { ...caller, resumeId: toOptionalId("resumes", resumeId) });
       if (!resume) return { resume: null, note: "Resume not found." };
       const { _id, _creationTime, userId, ...fields } = resume;
       void _creationTime; void userId;

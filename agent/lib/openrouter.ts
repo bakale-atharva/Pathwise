@@ -34,8 +34,14 @@ export function freeModel(id = process.env.OPENROUTER_MODEL || DEFAULT_FREE_MODE
     baseURL: "https://openrouter.ai/api/v1",
     apiKey: process.env.OPENROUTER_API_KEY,
     includeUsage: true,
-    // OpenRouter allows at most 3 entries in `models`.
-    transformRequestBody: (body) => ({ ...body, models: models.slice(0, 3) }),
+    // OpenRouter allows at most 3 entries in `models`. `max_price` of 0 makes
+    // OpenRouter refuse (404) any request a free endpoint can't serve, so a
+    // paid endpoint is never used, whatever the model id says.
+    transformRequestBody: (body) => ({
+      ...body,
+      models: models.slice(0, 3),
+      provider: { max_price: { prompt: 0, completion: 0, request: 0, image: 0 } },
+    }),
   });
 
   return openrouter(id);
