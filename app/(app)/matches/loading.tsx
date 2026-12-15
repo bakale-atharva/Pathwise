@@ -1,3 +1,5 @@
+import { PageLoading } from "@/components/app/PageLoading";
+
 export default function Loading() {
-  return <p className="mx-auto mt-24 text-sm text-muted">Ranking your matches…</p>;
+  return <PageLoading label="Ranking your matches…" />;
 }

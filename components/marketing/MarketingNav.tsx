@@ -4,7 +4,11 @@ import { SignInButton, useAuth } from "@clerk/nextjs";
 import { motion, useScroll, useTransform } from "motion/react";
 import Link from "next/link";
 import { PathwiseLogo } from "@/components/brand/PathwiseLogo";
+import { Button } from "@/components/ui/button";
 import { useIsHydrated } from "./useIsHydrated";
+
+const LINK =
+  "inline-flex h-9 items-center rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
 
 export function MarketingNav() {
   const hydrated = useIsHydrated();
@@ -20,41 +24,41 @@ export function MarketingNav() {
       <motion.div
         aria-hidden
         style={{ opacity: backdrop }}
-        className="absolute inset-0 border-b border-line bg-background/85 backdrop-blur"
+        className="absolute inset-0 border-b border-border bg-background/85 backdrop-blur"
       />
       <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <PathwiseLogo />
-        <nav className="flex items-center gap-6 text-sm font-medium">
-          <a href="#how" className="hidden text-muted hover:text-foreground sm:inline">
-            How it works
-          </a>
-          <a href="#features" className="hidden text-muted hover:text-foreground sm:inline">
-            Features
-          </a>
-          <Link href="/pricing" className="text-muted hover:text-foreground">
-            Pricing
-          </Link>
-          {signedIn ? (
-            <Link
-              href="/chat"
-              className="rounded-full bg-ink px-4 py-2 text-background transition-transform hover:-translate-y-px"
-            >
-              Open Pathwise
+        <div className="flex items-center gap-6">
+          <PathwiseLogo />
+          <nav className="hidden items-center gap-1 sm:flex">
+            <a href="#how" className={LINK}>
+              How it works
+            </a>
+            <a href="#features" className={LINK}>
+              Features
+            </a>
+            <Link href="/pricing" className={LINK}>
+              Pricing
             </Link>
+          </nav>
+        </div>
+        <div className="flex items-center gap-2">
+          {signedIn ? (
+            <Button asChild size="sm">
+              <Link href="/chat">Open Pathwise</Link>
+            </Button>
           ) : (
             <>
               <SignInButton>
-                <button className="text-muted hover:text-foreground">Sign in</button>
+                <Button variant="ghost" size="sm">
+                  Sign in
+                </Button>
               </SignInButton>
-              <Link
-                href="/sign-up"
-                className="rounded-full bg-ink px-4 py-2 text-background transition-transform hover:-translate-y-px"
-              >
-                Start free
-              </Link>
+              <Button asChild size="sm">
+                <Link href="/sign-up">Start free</Link>
+              </Button>
             </>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );

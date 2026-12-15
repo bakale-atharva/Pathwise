@@ -18,8 +18,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
 function HeaderFallback() {
   return (
-    <header className="flex h-16 items-center border-b border-line px-6">
-      <PathwiseLogo />
+    <header className="border-b border-border">
+      <div className="mx-auto flex h-16 max-w-6xl items-center px-6">
+        <PathwiseLogo />
+      </div>
     </header>
   );
 }

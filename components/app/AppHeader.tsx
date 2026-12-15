@@ -10,10 +10,13 @@ import {
   useSession,
   useUser,
 } from "@clerk/nextjs";
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { PathwiseLogo } from "@/components/brand/PathwiseLogo";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** Header for app pages (chat, pricing, account, profile, onboarding). */
 export function AppHeader() {
@@ -27,43 +30,79 @@ export function AppHeader() {
   useFreshEntitlements(Boolean(isLoaded && isSignedIn), isPro);
 
   return (
-    <header className="flex h-16 items-center justify-between gap-3 border-b border-line px-6">
-      <PathwiseLogo />
-      <nav className="flex items-center gap-4 text-sm font-medium">
-        <Show when="signed-out">
-          <Link href="/pricing" className="text-muted hover:text-foreground">
-            Pricing
-          </Link>
-          <SignInButton>
-            <button className="rounded-full bg-ink px-4 py-2 text-background">Sign in</button>
-          </SignInButton>
-        </Show>
-        <Show when="signed-in">
-          {isLoaded && !isPro ? (
-            <Link
-              href="/pricing"
-              className="rounded-full bg-trail px-3 py-1.5 text-white transition-opacity hover:opacity-90"
-            >
-              Upgrade to Pro
-            </Link>
-          ) : null}
-          <Link href="/matches" className="text-muted hover:text-foreground">
-            Matches
-          </Link>
-          <Link href="/chat" className="text-muted hover:text-foreground">
-            Agent
-          </Link>
-          <Link href="/profile" className="text-muted hover:text-foreground">
-            Profile
-          </Link>
-          <Link href="/account" className="text-muted hover:text-foreground">
-            Account
-          </Link>
-          {isEmployer ? <OrganizationSwitcher hidePersonal={false} /> : null}
-          <UserButton />
-        </Show>
-      </nav>
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-6">
+        <div className="flex items-center gap-6">
+          <PathwiseLogo />
+          <Show when="signed-in">
+            <nav className="hidden items-center gap-1 sm:flex">
+              {APP_LINKS.map((link) => (
+                <NavLink key={link.href} href={link.href}>
+                  {link.label}
+                </NavLink>
+              ))}
+            </nav>
+          </Show>
+        </div>
+        <div className="flex items-center gap-2">
+          <Show when="signed-out">
+            <NavLink href="/pricing">Pricing</NavLink>
+            <SignInButton>
+              <Button size="sm">Sign in</Button>
+            </SignInButton>
+          </Show>
+          <Show when="signed-in">
+            {isLoaded && !isPro ? (
+              <Button asChild size="sm">
+                <Link href="/pricing">
+                  <Sparkles aria-hidden />
+                  Upgrade to Pro
+                </Link>
+              </Button>
+            ) : null}
+            {isEmployer ? <OrganizationSwitcher hidePersonal={false} /> : null}
+            <UserButton />
+          </Show>
+        </div>
+      </div>
+      {/* Small screens: the app links scroll in a row under the bar. */}
+      <Show when="signed-in">
+        <nav className="flex gap-1 overflow-x-auto px-4 pb-2 sm:hidden">
+          {APP_LINKS.map((link) => (
+            <NavLink key={link.href} href={link.href}>
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+      </Show>
     </header>
+  );
+}
+
+const APP_LINKS = [
+  { href: "/matches", label: "Matches" },
+  { href: "/chat", label: "Agent" },
+  { href: "/profile", label: "Profile" },
+  { href: "/account", label: "Account" },
+] as const;
+
+/** Muted nav link; the current section gets a soft violet pill. */
+function NavLink({ href, children }: { readonly href: string; readonly children: React.ReactNode }) {
+  const pathname = usePathname();
+  const active = pathname === href || pathname.startsWith(`${href}/`);
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex h-9 shrink-0 items-center rounded-full px-3 text-sm font-medium transition-colors",
+        active
+          ? "bg-accent text-accent-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      {children}
+    </Link>
   );
 }
 

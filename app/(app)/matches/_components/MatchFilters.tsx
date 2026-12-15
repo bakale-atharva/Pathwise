@@ -26,7 +26,7 @@ export function MatchFilters() {
   }
 
   const selectClass =
-    "h-9 rounded-full border border-line bg-surface px-3 text-sm outline-none focus:border-ink/40";
+    "h-9 cursor-pointer rounded-full border border-border bg-card px-3 text-sm outline-none transition-colors hover:border-border-strong focus-visible:border-primary";
 
   return (
     <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
@@ -72,7 +72,7 @@ export function MatchFilters() {
         <button
           type="button"
           onClick={() => startTransition(() => router.replace(pathname, { scroll: false }))}
-          className="text-sm text-muted underline underline-offset-4 hover:text-foreground"
+          className="h-9 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           Clear
         </button>

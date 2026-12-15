@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
 import Link from "next/link";
+import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { api } from "@/convex/_generated/api";
 import { convexAuth } from "@/lib/convex-server";
 import { ProfileForm } from "./_components/ProfileForm";
@@ -14,16 +15,20 @@ export default async function ProfilePage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-12">
-      <p className="text-sm font-medium text-trail">Profile</p>
-      <h1 className="mt-2 font-display text-4xl tracking-tight">Your career profile</h1>
-      <p className="mt-3 text-muted">
-        The agent ranks roles and tailors applications from this. Name, email, password and billing
-        live in{" "}
-        <Link href="/account" className="font-medium text-foreground underline underline-offset-4">
-          Account
-        </Link>
-        .
-      </p>
+      <PageHeader
+        eyebrow="Profile"
+        title="Your career profile"
+        description={
+          <>
+            The agent ranks roles and tailors applications from this. Name, email, password and
+            billing live in{" "}
+            <Link href="/account" className="font-medium text-primary underline-offset-4 hover:underline">
+              Account
+            </Link>
+            .
+          </>
+        }
+      />
 
       {user ? (
         <ProfileForm
@@ -43,13 +48,10 @@ export default async function ProfilePage() {
         />
       ) : (
         // Employers skip the candidate profile during onboarding.
-        <div className="mt-10 rounded-2xl border border-line bg-surface p-6">
-          <p className="font-medium">You don&apos;t have a career profile yet.</p>
-          <p className="mt-1 text-sm text-muted">
-            Career profiles are for people looking for work. If you signed up to hire, there&apos;s
-            nothing to fill in here.
-          </p>
-        </div>
+        <EmptyState
+          title="You don't have a career profile yet."
+          body="Career profiles are for people looking for work. If you signed up to hire, there's nothing to fill in here."
+        />
       )}
     </main>
   );
