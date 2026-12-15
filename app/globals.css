@@ -1,26 +1,60 @@
 @import "tailwindcss";
 
+/*
+ * Pathwise palette: warm paper, deep ink, an amber "trail" accent for the
+ * path you're on, and moss for fit/match signals.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f4ee;
+  --foreground: #14202e;
+  --surface: #fffdf9;
+  --muted: #6b7280;
+  --line: #e4ddd0;
+  --ink: #14202e;
+  --trail: #e0662a;
+  --trail-soft: #fbe3d4;
+  --moss: #2f6b4f;
+  --moss-soft: #dcebe2;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-trail: var(--trail);
+  --color-trail-soft: var(--trail-soft);
+  --color-moss: var(--moss);
+  --color-moss-soft: var(--moss-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display-serif);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0e1620;
+    --foreground: #eee9df;
+    --surface: #16212d;
+    --muted: #9aa3ad;
+    --line: #263443;
+    --ink: #eee9df;
+    --trail: #f08a4b;
+    --trail-soft: #3a2619;
+    --moss: #6fbf94;
+    --moss-soft: #1b3328;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--trail-soft);
+  color: var(--foreground);
 }

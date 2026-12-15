@@ -1,8 +1,8 @@
-import { auth } from "@clerk/nextjs/server";
+import { requireAgentAccess } from "@/lib/agent-access";
 import { Chat } from "./_components/chat";
 
 export default async function NewChatPage() {
-  await auth.protect();
+  await requireAgentAccess();
 
   return <Chat />;
 }
