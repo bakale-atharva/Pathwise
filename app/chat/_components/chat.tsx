@@ -1,0 +1,102 @@
+"use client";
+
+import { useEveAgent } from "eve/react";
+
+/**
+ * Chat with the Pathwise eve agent.
+ * Without a sessionId it starts a new conversation and, once eve creates the
+ * session, moves the address to /chat/{sessionId} without the Next.js router
+ * (the router would remount the page and cut off the reply).
+ */
+export function Chat({ sessionId }: { readonly sessionId?: string }) {
+  const agent = useEveAgent(
+    sessionId
+      ? { initialSession: { sessionId, streamIndex: 0 }, resume: true }
+      : {
+          onSessionChange(session) {
+            if (!session?.sessionId) return;
+            const path = `/chat/${encodeURIComponent(session.sessionId)}`;
+            if (window.location.pathname !== path) {
+              History.prototype.replaceState.call(window.history, window.history.state, "", path);
+            }
+          },
+        },
+  );
+
+  const isResuming = agent.status === "resuming";
+  const isBusy = agent.status === "busy";
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 pb-6">
+      <div className="flex flex-1 flex-col gap-3">
+        {agent.messages.length === 0 && !isResuming ? (
+          <p className="mt-16 text-center text-zinc-500">
+            Ask the Pathwise assistant anything to get started.
+          </p>
+        ) : null}
+
+        {agent.messages.map((message) => (
+          <article
+            key={message.id}
+            className={
+              message.role === "user"
+                ? "ml-auto max-w-[85%] rounded-2xl bg-foreground px-4 py-2 text-background"
+                : "mr-auto max-w-[85%] rounded-2xl bg-zinc-100 px-4 py-2 text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100"
+            }
+          >
+            {message.parts.map((part, index) => {
+              if (part.type === "text") {
+                return (
+                  <p key={part.id ?? index} className="whitespace-pre-wrap">
+                    {part.text}
+                  </p>
+                );
+              }
+              if (part.type === "tool" && part.kind !== "control") {
+                return (
+                  <p key={part.callId} className="text-xs text-zinc-500">
+                    {part.label} · {part.state}
+                  </p>
+                );
+              }
+              return null;
+            })}
+          </article>
+        ))}
+
+        {isBusy ? <p className="text-sm text-zinc-500">Thinking…</p> : null}
+        {agent.error ? (
+          <p className="text-sm text-red-600">Something went wrong: {agent.error.message}</p>
+        ) : null}
+      </div>
+
+      <form
+        className="sticky bottom-4 flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const message = String(new FormData(form).get("message") ?? "").trim();
+          if (message.length > 0 && !isResuming) {
+            void agent.send(message);
+            form.reset();
+          }
+        }}
+      >
+        <input
+          name="message"
+          disabled={isResuming}
+          autoComplete="off"
+          placeholder={isResuming ? "Loading conversation…" : "Message the assistant"}
+          className="h-11 flex-1 rounded-full border border-black/10 bg-white px-4 outline-none focus:border-black/30 dark:border-white/15 dark:bg-black"
+        />
+        <button
+          type="submit"
+          disabled={isResuming}
+          className="h-11 rounded-full bg-foreground px-5 text-sm font-medium text-background disabled:opacity-50"
+        >
+          Send
+        </button>
+      </form>
+    </div>
+  );
+}
