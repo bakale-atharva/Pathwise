@@ -1,36 +1,169 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pathwise
 
-## Getting Started
+Pathwise is an AI career assistant. Sign in, open the chat, and the agent reviews your profile, ranks open jobs by how well they fit you, suggests resume changes for a specific role and drafts cover letters grounded in your real experience.
 
-First, run the development server:
+It runs entirely on free models: every model call goes to a free OpenRouter endpoint, and the code refuses anything that could be billed.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## How it works
+
+```
+Browser (/chat, Clerk sign-in)
+   │
+   ▼
+Next.js app ── withEve ──► eve agent (agent/)
+                              │  tools call
+                              ▼
+                     Convex (convex/agentApi.ts, secret-gated)
+                              │
+                              ▼
+          Database, vector index, keyword search, embeddings
+                              │
+                              ▼
+                 OpenRouter free models (chat + embeddings)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Next.js** (`app/`) serves the landing page, Clerk sign-in/sign-up and the `/chat` page.
+- **eve** (`agent/`) runs the agent next to the app. `next.config.ts` wraps the app with `withEve`, which starts the agent and forwards `/eve/v1/*` to it.
+- **Clerk** signs users in. The agent learns who the user is from the verified Clerk session, never from what the model sends.
+- **Convex** (`convex/`) stores profiles, resumes, jobs, matches, applications, cover letters and resume suggestions, and does the matching.
+- **OpenRouter** provides the chat model and the embedding model, both free.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Job matching
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Each open job gets a fit score from 0 to 100 for each candidate:
 
-## Learn More
+```
+score = 0.6 × semantic similarity + 0.4 × skill score
+```
 
-To learn more about Next.js, take a look at the following resources:
+- **Semantic similarity**: the profile (plus primary resume) and each job are embedded with `nvidia/nemotron-3.5-embed-1b:free`. A Convex vector index finds the jobs closest in meaning. The agent shows this as a similarity percentage.
+- **Skill score**: rule-based fit on skills (weighted by level), years of experience and seniority, location and remote preference, and how close the title is to the candidate's target roles.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Matches are recomputed when the profile changes, and on demand with the `refresh_matches` tool.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## The agent's tools
 
-## Deploy on Vercel
+| Tool | What it does |
+|---|---|
+| `get_profile` | The candidate's profile and list of resumes |
+| `update_profile` | Changes profile fields (the agent confirms first), then recomputes matches |
+| `get_resume` | Full content of a resume (the primary one by default) |
+| `find_matching_jobs` | Best-fit jobs with score, similarity %, matched and missing skills |
+| `find_similar_jobs` | Live semantic search, filterable by remote type and seniority |
+| `search_jobs` | Keyword search over titles, skills, requirements and descriptions |
+| `get_job` | Full job posting and company details |
+| `refresh_matches` | Re-embeds and rescores everything for the candidate |
+| `suggest_resume_change` | Saves a proposed resume edit as pending, for the user to accept |
+| `list_resume_suggestions` | Pending suggestions for a resume |
+| `save_cover_letter` | Saves a cover letter as a draft or final |
+| `get_cover_letters` | Saved cover letters, for one job or all |
+| `track_application` | Saves a job or updates where an application stands |
+| `list_applications` | The candidate's applications, optionally by status |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The agent's behaviour (when to call what, never inventing experience, never showing raw ids) is in `agent/instructions.md`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Security
+
+- The agent reaches Convex only through `convex/agentApi.ts`. Each action there checks a shared secret (`AGENT_API_SECRET`, compared in constant time) before doing anything. Every other Convex function is internal.
+- The signed-in user comes from eve's Clerk route auth. Off production only, `PATHWISE_DEV_CLERK_USER_ID` can stand in for it when testing with the eve terminal UI.
+- Secrets live in `.env.local` (git-ignored) and in Convex environment variables. Never commit them.
+
+## No-billing guarantee
+
+Two independent guards keep every model call free:
+
+1. Every model id must end in `:free`, or the code throws before calling (`agent/lib/openrouter.ts`, `convex/embeddings.ts`).
+2. Every request sends `provider.max_price = 0`, so OpenRouter refuses a request no free endpoint can serve instead of charging for it.
+
+A free OpenRouter key allows 50 free requests a day (1,000 a day after a one-time $10 credit purchase). When the limit is reached, requests are refused until 00:00 UTC; nothing is charged.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 26 and pnpm
+- A [Convex](https://convex.dev) account
+- A [Clerk](https://clerk.com) application
+- A free [OpenRouter](https://openrouter.ai/settings/keys) key
+
+### 1. Install
+
+```bash
+pnpm install
+```
+
+### 2. Environment
+
+Copy `.env.example` to `.env.local` and fill it in. `pnpm run backend` fills in the Convex values the first time it runs.
+
+Generate the agent secret with any random value, for example:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Convex functions don't read `.env.local`, so also set these on the Convex deployment:
+
+```bash
+pnpm exec convex env set CLERK_FRONTEND_API_URL <your Clerk Frontend API URL>
+pnpm exec convex env set OPENROUTER_API_KEY <your OpenRouter key>
+pnpm exec convex env set AGENT_API_SECRET <the same value as in .env.local>
+```
+
+### 3. Run
+
+Two terminals:
+
+```bash
+pnpm run backend    # convex dev: pushes functions and watches for changes
+pnpm run frontend   # next dev: the app and the agent, on http://localhost:3000
+```
+
+Sign in, then open `/chat`.
+
+To talk to the agent in the terminal instead, run `pnpm run agent` (the eve dev UI). Set `PATHWISE_DEV_CLERK_USER_ID` in `.env.local` to your Clerk user id first, since the terminal UI has no Clerk session.
+
+### 4. Seed demo data
+
+The seed creates 8 fictional companies, 24 jobs and 3 candidates, and links the demo candidate to your Clerk user:
+
+```bash
+pnpm exec convex run seed:run '{"clerkUserId":"<your Clerk user id>"}'
+```
+
+Embeddings and match scores are computed right after. Add `"reset": true` to wipe and reseed. Running it again without `reset` does nothing.
+
+To recompute embeddings by hand:
+
+```bash
+pnpm exec convex run embeddings:embedAll '{}'
+```
+
+## Scripts
+
+| Script | Runs |
+|---|---|
+| `pnpm run frontend` | `next dev` (the app and the agent) |
+| `pnpm run backend` | `convex dev` |
+| `pnpm run agent` | `eve dev` terminal UI |
+| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm lint` | ESLint |
+
+## Project layout
+
+```
+app/                 Next.js routes: landing, sign-in/up, /chat
+agent/
+  agent.ts           Model setup (free OpenRouter models only)
+  instructions.md    The agent's behaviour
+  channels/eve.ts    Route auth: Clerk session, Vercel OIDC, local dev
+  tools/             One file per tool
+  lib/               Convex client, caller identity, schemas, OpenRouter setup
+convex/
+  schema.ts          Tables and indexes
+  agentApi.ts        Secret-gated actions the agent calls
+  embeddings.ts      Embedding, vector search and match computation
+  lib/matching.ts    Rule-based skill score
+  seed.ts, seedData.ts  Demo data
+proxy.ts             Clerk middleware
+```
