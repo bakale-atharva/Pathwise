@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.105",
+    "@clerk/backend": "3.39.0",
     "@clerk/nextjs": "^7.15.0",
     "@vercel/connect": "2.9.2",
     "ai": "^7.1.4",
