@@ -2,6 +2,7 @@
 
 import { useEveAgent } from "eve/react";
 import Link from "next/link";
+import { ChatMarkdown } from "./ChatMarkdown";
 import { MATCH_TOOL, MatchResults, parseMatchOutput } from "./MatchResults";
 
 /**
@@ -58,10 +59,13 @@ export function Chat({ sessionId }: { readonly sessionId?: string }) {
           >
             {message.parts.map((part, index) => {
               if (part.type === "text") {
-                return (
+                // The user's own words stay plain text; agent replies are markdown.
+                return message.role === "user" ? (
                   <p key={part.id ?? index} className="whitespace-pre-wrap">
                     {part.text}
                   </p>
+                ) : (
+                  <ChatMarkdown key={part.id ?? index} text={part.text} />
                 );
               }
               if (part.type === "tool" && part.name === MATCH_TOOL && part.state === "completed") {
