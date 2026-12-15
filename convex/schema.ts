@@ -149,6 +149,11 @@ export default defineSchema({
     appliedAt: v.optional(v.number()),
     notes: v.optional(v.string()),
     updatedAt: v.number(),
+    // What happens next (e.g. "Onsite with the team") and when, as a UTC-midnight day.
+    nextStep: v.optional(v.string()),
+    nextStepAt: v.optional(v.number()),
+    // When the user last followed up, so the "follow up" reminder can rest.
+    followedUpAt: v.optional(v.number()),
   })
     .index("by_userId_status", ["userId", "status"])
     .index("by_userId_jobId", ["userId", "jobId"]),

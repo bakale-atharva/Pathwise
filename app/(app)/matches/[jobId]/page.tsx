@@ -2,6 +2,7 @@ import { fetchQuery } from "convex/nextjs";
 import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TrackJobControl } from "@/components/applications/TrackJobControl";
 import { DraftLetterButton } from "@/components/letters/DraftLetterButton";
 import { ScoreBadge, ScoreBreakdown } from "@/components/matches/ScoreBreakdown";
 import { Badge } from "@/components/ui/badge";
@@ -29,9 +30,10 @@ export default async function JobDetailPage({ params }: PageProps<"/matches/[job
 
   // A malformed id fails Convex's argument validation; treat it like a missing job.
   const opts = await convexAuth();
-  const [data, letterId] = await Promise.all([
+  const [data, letterId, application] = await Promise.all([
     fetchQuery(api.matches.forJob, { jobId: jobId as Id<"jobs"> }, opts).catch(() => null),
     fetchQuery(api.coverLetters.idForJob, { jobId: jobId as Id<"jobs"> }, opts).catch(() => null),
+    fetchQuery(api.applications.forJob, { jobId: jobId as Id<"jobs"> }, opts).catch(() => null),
   ]);
   if (!data) notFound();
   const { job, match } = data;
@@ -169,6 +171,7 @@ export default async function JobDetailPage({ params }: PageProps<"/matches/[job
           </Link>
         </Button>
         <DraftLetterButton jobId={job._id} letterId={letterId} />
+        <TrackJobControl jobId={job._id} status={application?.status ?? null} />
         <Button asChild variant="secondary">
           <Link href="/chat">Ask the agent about this role</Link>
         </Button>
