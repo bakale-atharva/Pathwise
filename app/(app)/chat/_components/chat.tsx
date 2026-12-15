@@ -92,7 +92,9 @@ export function Chat({ sessionId }: { readonly sessionId?: string }) {
               </Link>
               .
             </p>
-          ) : /rate limit|free-models-per-day|429|too many requests/i.test(agent.error.message) ? (
+          ) : /rate limit|free-models-per-day|429|too many requests|request too large|tokens per minute|upgrade|billing|credits/i.test(
+              agent.error.message,
+            ) ? (
             // Every free model is out of requests for now. Don't show the
             // provider's own text: it suggests buying credits.
             <p className="text-sm text-trail">

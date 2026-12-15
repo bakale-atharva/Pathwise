@@ -7,13 +7,16 @@ type CallOptions = Parameters<Model["doGenerate"]>[0];
 
 /**
  * Worth trying the next model: rate limited (429, e.g. a free daily cap),
- * refused (404: OpenRouter's $0 price cap found no free endpoint), or the
+ * too large for a free per-minute token limit (413), refused (404:
+ * OpenRouter's $0 price cap found no free endpoint), or the
  * provider is down (5xx). Anything else, like a bad request, is a real error.
  */
 function shouldFallBack(error: unknown): boolean {
   if (!APICallError.isInstance(error)) return false;
   const status = error.statusCode ?? 0;
-  return status === 429 || status === 404 || status >= 500;
+  // 413: too large for this model's free per-minute token limit (Groq's free
+  // plan allows 8K tokens a minute); a model with a bigger window may take it.
+  return status === 429 || status === 413 || status === 404 || status >= 500;
 }
 
 async function firstThatAnswers<T>(models: readonly Model[], call: (m: Model) => PromiseLike<T>): Promise<T> {

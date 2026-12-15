@@ -21,6 +21,22 @@ export function groqFreeModels() {
     baseURL: "https://api.groq.com/openai/v1",
     apiKey,
     includeUsage: true,
+    // The SDK sends earlier reasoning back as `reasoning_content` on assistant
+    // messages; Groq rejects that field in requests, so drop it.
+    transformRequestBody: (body) => {
+      if (!Array.isArray(body.messages)) return body;
+      return {
+        ...body,
+        messages: body.messages.map((message: unknown) => {
+          if (!message || typeof message !== "object" || !("reasoning_content" in message)) {
+            return message;
+          }
+          const rest = { ...(message as Record<string, unknown>) };
+          delete rest.reasoning_content;
+          return rest;
+        }),
+      };
+    },
   });
   return GROQ_FREE_MODELS.map((id) => groq(id));
 }
