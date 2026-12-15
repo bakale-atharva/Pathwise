@@ -1,6 +1,7 @@
 "use client";
 
 import { useEveAgent } from "eve/react";
+import Link from "next/link";
 
 /**
  * Chat with the Pathwise eve agent.
@@ -66,7 +67,19 @@ export function Chat({ sessionId }: { readonly sessionId?: string }) {
 
         {isBusy ? <p className="text-sm text-zinc-500">Thinking…</p> : null}
         {agent.error ? (
-          <p className="text-sm text-red-600">Something went wrong: {agent.error.message}</p>
+          /401|403|unauthori[sz]ed|forbidden/i.test(agent.error.message) ? (
+            // The agent turns away anyone without the Pro `agent` feature,
+            // e.g. when a subscription ends mid-conversation.
+            <p className="text-sm text-trail">
+              The agent is part of Pro.{" "}
+              <Link href="/pricing" className="font-medium underline">
+                Upgrade to keep chatting
+              </Link>
+              .
+            </p>
+          ) : (
+            <p className="text-sm text-red-600">Something went wrong: {agent.error.message}</p>
+          )
         ) : null}
       </div>
 

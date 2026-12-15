@@ -1,7 +1,7 @@
 import type { AuthFn } from "eve/channels/auth";
 
 /**
- * Accepts browser requests from users signed in with Clerk.
+ * Accepts browser requests from users signed in with Clerk who are on Pro.
  *
  * The chat runs on the app's own domain, so the browser sends Clerk's session
  * cookie with each /eve/v1/* request. This verifies it with Clerk's backend SDK.
@@ -30,7 +30,13 @@ export function clerkSession(): AuthFn<Request> {
     });
     if (!state.isAuthenticated) return null;
 
-    const { userId, sessionId } = state.toAuth();
+    const auth = state.toAuth();
+    // Only Pro users get the agent. `agent` is the Clerk Billing feature on
+    // the `pro` plan; a signed-in free user is turned away here too, so the
+    // agent can't be reached by calling /eve/v1/* directly.
+    if (!auth.has({ feature: "agent" })) return null;
+
+    const { userId, sessionId } = auth;
     return {
       authenticator: "clerk",
       principalId: userId,

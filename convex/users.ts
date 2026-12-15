@@ -1,5 +1,5 @@
-import { v } from "convex/values";
-import { internalMutation, internalQuery, query } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { requireUser, userByClerkId } from "./lib/users";
 import { userDoc } from "./lib/docs";
 import { remotePreference, salaryRange, userSkill } from "./validators";
@@ -12,6 +12,90 @@ export const current = query({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
     return await userByClerkId(ctx, identity.subject);
+  },
+});
+
+/**
+ * Creates (or refreshes) the signed-in candidate's profile from onboarding.
+ * The Clerk user comes from the verified token, never from arguments, and the
+ * row is upserted so finishing onboarding twice is harmless.
+ */
+export const completeOnboarding = mutation({
+  args: {
+    headline: v.string(),
+    location: v.string(),
+    yearsExperience: v.number(),
+    summary: v.string(),
+    skills: v.array(userSkill),
+    targetRoles: v.array(v.string()),
+    preferredLocations: v.array(v.string()),
+    remotePreference,
+  },
+  returns: v.id("users"),
+  handler: async (ctx, profile) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError("Sign in to finish onboarding.");
+    if (profile.yearsExperience < 0 || profile.yearsExperience > 60) {
+      throw new ConvexError("Years of experience must be between 0 and 60.");
+    }
+
+    const fields = {
+      ...profile,
+      headline: profile.headline.trim(),
+      location: profile.location.trim(),
+      summary: profile.summary.trim(),
+      name: identity.name ?? identity.givenName ?? "Pathwise user",
+      email: identity.email,
+      openToWork: true,
+    };
+
+    const existing = await userByClerkId(ctx, identity.subject);
+    if (existing) {
+      await ctx.db.patch("users", existing._id, fields);
+      return existing._id;
+    }
+    return await ctx.db.insert("users", { clerkUserId: identity.subject, ...fields });
+  },
+});
+
+/**
+ * Saves edits from the /profile page to the signed-in user's own profile.
+ * Skills arrive as names; a skill the user already had keeps its level and
+ * years, and a new one starts at intermediate.
+ */
+export const updateMyProfile = mutation({
+  args: {
+    headline: v.string(),
+    location: v.string(),
+    yearsExperience: v.number(),
+    summary: v.string(),
+    skills: v.array(v.string()),
+    targetRoles: v.array(v.string()),
+    preferredLocations: v.array(v.string()),
+    remotePreference,
+    openToWork: v.boolean(),
+  },
+  returns: v.null(),
+  handler: async (ctx, { skills, ...profile }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError("Sign in to edit your profile.");
+    const user = await userByClerkId(ctx, identity.subject);
+    if (!user) throw new ConvexError("Finish onboarding to create your profile first.");
+    if (profile.yearsExperience < 0 || profile.yearsExperience > 60) {
+      throw new ConvexError("Years of experience must be between 0 and 60.");
+    }
+
+    const known = new Map(user.skills.map((s) => [s.name.toLowerCase(), s]));
+    await ctx.db.patch("users", user._id, {
+      ...profile,
+      headline: profile.headline.trim(),
+      location: profile.location.trim(),
+      summary: profile.summary.trim(),
+      skills: skills.map(
+        (name) => known.get(name.toLowerCase()) ?? { name, level: "intermediate" as const },
+      ),
+    });
+    return null;
   },
 });
 

@@ -1,8 +1,8 @@
-import { auth } from "@clerk/nextjs/server";
+import { requireAgentAccess } from "@/lib/agent-access";
 import { Chat } from "../_components/chat";
 
 export default async function ChatSessionPage({ params }: PageProps<"/chat/[sessionId]">) {
-  await auth.protect();
+  await requireAgentAccess();
 
   const { sessionId } = await params;
   // Keyed on the session so switching conversations gets a fresh hook.
