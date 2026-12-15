@@ -127,6 +127,15 @@ export default async function JobDetailPage({ params }: PageProps<"/matches/[job
           {match ? (
             <p className="mt-2 text-xs text-muted-foreground">
               Green skills are on your profile; amber ones you&apos;d still need.
+              {missing.size > 0 ? (
+                <>
+                  {" "}
+                  <Link href="/skills" className="font-medium text-primary underline-offset-4 hover:underline">
+                    See which gaps matter most
+                  </Link>
+                  .
+                </>
+              ) : null}
             </p>
           ) : null}
         </section>

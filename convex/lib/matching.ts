@@ -51,6 +51,21 @@ function words(text: string) {
   );
 }
 
+/**
+ * How well a job title matches the candidate's target roles, 0-1: the best
+ * share of a target role's words that appear in the title.
+ */
+export function targetRoleFit(title: string, targetRoles: string[]) {
+  const titleWords = words(title);
+  let fit = 0;
+  for (const role of targetRoles) {
+    const rw = words(role);
+    const overlap = [...rw].filter((w) => titleWords.has(w)).length;
+    fit = Math.max(fit, rw.size ? overlap / rw.size : 0);
+  }
+  return fit;
+}
+
 export function scoreMatch(user: Profile, job: Job): SkillMatch {
   const reasons: string[] = [];
 
@@ -96,13 +111,7 @@ export function scoreMatch(user: Profile, job: Job): SkillMatch {
   if (placeFit >= 0.7) reasons.push(`Work setup fits (${job.remoteType}, ${job.location}).`);
 
   // 4. Title vs target roles (10%).
-  const titleWords = words(job.title);
-  let roleFit = 0;
-  for (const role of user.targetRoles) {
-    const rw = words(role);
-    const overlap = [...rw].filter((w) => titleWords.has(w)).length;
-    roleFit = Math.max(roleFit, rw.size ? overlap / rw.size : 0);
-  }
+  const roleFit = targetRoleFit(job.title, user.targetRoles);
   if (roleFit >= 0.5) reasons.push("Title matches a target role.");
 
   const skillScore = Math.round(

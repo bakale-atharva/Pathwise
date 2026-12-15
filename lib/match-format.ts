@@ -15,6 +15,13 @@ export const EMPLOYMENT_LABELS = {
   internship: "Internship",
 } as const;
 
+export const SKILL_LEVEL_LABELS = {
+  beginner: "Beginner",
+  intermediate: "Intermediate",
+  advanced: "Advanced",
+  expert: "Expert",
+} as const;
+
 export type RemoteType = keyof typeof REMOTE_LABELS;
 export type Seniority = keyof typeof SENIORITY_LABELS;
 

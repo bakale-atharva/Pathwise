@@ -81,6 +81,7 @@ export function AppHeader() {
 
 const APP_LINKS = [
   { href: "/matches", label: "Matches" },
+  { href: "/skills", label: "Skills" },
   { href: "/chat", label: "Agent" },
   { href: "/profile", label: "Profile" },
   { href: "/account", label: "Account" },
