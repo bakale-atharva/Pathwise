@@ -9,6 +9,7 @@ import {
   employmentType,
   experienceEntry,
   jobStatus,
+  letterVoice,
   projectEntry,
   remotePreference,
   remoteType,
@@ -36,6 +37,7 @@ export default defineSchema({
     remotePreference,
     salaryExpectation: v.optional(salaryRange),
     openToWork: v.boolean(),
+    letterVoice: v.optional(letterVoice),
   }).index("by_clerkUserId", ["clerkUserId"]),
 
   resumes: defineTable({
