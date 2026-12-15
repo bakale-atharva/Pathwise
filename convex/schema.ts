@@ -66,7 +66,12 @@ export default defineSchema({
     website: v.optional(v.string()),
     about: v.string(),
     headquarters: v.string(),
-  }).index("by_name", ["name"]),
+    // The Clerk organization that owns this company profile and posts its jobs
+    // (see employerJobs.ts). Seeded companies have none.
+    clerkOrgId: v.optional(v.string()),
+  })
+    .index("by_name", ["name"])
+    .index("by_clerkOrgId", ["clerkOrgId"]),
 
   jobs: defineTable({
     companyId: v.id("companies"),
@@ -93,7 +98,9 @@ export default defineSchema({
     searchText: v.optional(v.string()),
   })
     .index("by_status_postedAt", ["status", "postedAt"])
-    .index("by_companyId", ["companyId"])
+    // A company's jobs, newest first (the employer's /team/jobs list). Also
+    // serves lookups by companyId alone.
+    .index("by_companyId_postedAt", ["companyId", "postedAt"])
     // The /jobs feed: newest open jobs narrowed by one filter (see jobs.feed).
     .index("by_status_remoteType_postedAt", ["status", "remoteType", "postedAt"])
     .index("by_status_seniority_postedAt", ["status", "seniority", "postedAt"])
