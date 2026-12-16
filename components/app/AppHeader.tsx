@@ -14,13 +14,15 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { SwitchToPersonalButton } from "@/components/app/SwitchToPersonalButton";
 import { PathwiseLogo } from "@/components/brand/PathwiseLogo";
 import { Button } from "@/components/ui/button";
+import { safeReturnPath } from "@/lib/return-path";
 import { cn } from "@/lib/utils";
 
 /** Header for app pages (chat, pricing, account, profile, onboarding). */
 export function AppHeader() {
-  const { isLoaded, isSignedIn, has } = useAuth();
+  const { isLoaded, isSignedIn, has, orgId } = useAuth();
   const { user } = useUser();
   const isPro = isLoaded && Boolean(has?.({ feature: "agent" }));
   // Organizations are only for people hiring; job seekers never see them.
@@ -53,7 +55,11 @@ export function AppHeader() {
             </SignInButton>
           </Show>
           <Show when="signed-in">
-            {isLoaded && !isPro ? (
+            {isLoaded && !isPro && orgId ? (
+              // In a workspace, Clerk reads the org's (unbilled) plan, so even a Pro user
+              // looks free here. Pro is on the personal account: switch, don't upsell.
+              <SwitchToPersonalButton size="sm">Use Pro</SwitchToPersonalButton>
+            ) : isLoaded && !isPro ? (
               <Button asChild size="sm">
                 <Link href="/pricing">
                   <Sparkles aria-hidden />
@@ -133,8 +139,9 @@ function usePersonalAccountForCandidates(isCandidate: boolean) {
  * Plans and features live in the session token, which isn't re-minted the
  * moment a checkout finishes. While the token says "not Pro", fetch a fresh one
  * on each page so a new subscription shows up right away, then re-run the
- * server's `has()` checks. Coming back to /pricing as a fresh Pro user means
- * the checkout just finished, so go on to the agent.
+ * server's `has()` checks. Becoming Pro on /pricing means the checkout just
+ * finished (or the user switched from a workspace to their personal account),
+ * so go back to the page in `?next=` if there is a safe one, else the agent.
  */
 function useFreshEntitlements(signedIn: boolean, isPro: boolean) {
   const { session } = useSession();
@@ -151,7 +158,11 @@ function useFreshEntitlements(signedIn: boolean, isPro: boolean) {
 
   useEffect(() => {
     if (isPro && !wasPro.current) {
-      if (pathname.startsWith("/pricing")) router.replace("/chat");
+      if (pathname.startsWith("/pricing")) {
+        // Read in the effect (not useSearchParams) so the header needs no Suspense boundary.
+        const next = new URLSearchParams(window.location.search).get("next");
+        router.replace(safeReturnPath(next) ?? "/chat");
+      }
       else router.refresh();
     }
     wasPro.current = isPro;

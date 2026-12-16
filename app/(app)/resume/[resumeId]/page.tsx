@@ -15,8 +15,8 @@ export const metadata = { title: "Tailored resume — Pathwise" };
 
 /** One resume: usually a copy tailored to a job. */
 export default async function ResumeVersionPage({ params }: PageProps<"/resume/[resumeId]">) {
-  await requirePro("resume_rewrites");
   const { resumeId } = await params;
+  await requirePro("resume_rewrites", `/resume/${encodeURIComponent(resumeId)}`);
 
   // A malformed id fails Convex's argument validation; treat it as not found.
   const data = await fetchQuery(api.resumes.one, { resumeId: resumeId as Id<"resumes"> }, await convexAuth()).catch(

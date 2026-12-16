@@ -17,7 +17,7 @@ const dateFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short
 
 /** The base resume, the agent's pending suggestions, and per-job versions. */
 export default async function ResumePage() {
-  await requirePro("resume_rewrites");
+  await requirePro("resume_rewrites", "/resume");
   const { hasProfile, base, versions, pending } = await fetchQuery(api.resumes.mine, {}, await convexAuth());
 
   if (!hasProfile) {

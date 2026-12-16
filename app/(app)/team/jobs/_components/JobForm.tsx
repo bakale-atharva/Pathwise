@@ -187,30 +187,69 @@ export function JobForm({
   );
 }
 
-/** Company profile fields, asked once per organization (prefixed `company`). */
-function CompanyFields() {
+export type CompanyFormValues = {
+  name: string;
+  industry: string;
+  size: keyof typeof COMPANY_SIZES;
+  website?: string;
+  about: string;
+  headquarters: string;
+};
+
+/**
+ * Company profile fields (prefixed `company`, see companyFormInput): asked on
+ * an organization's first listing, and on the company profile page.
+ */
+export function CompanyFields({
+  initial,
+  description = (
+    <>
+      This is your organization&apos;s first listing, so tell candidates who&apos;s hiring. It shows on every listing
+      you post.
+    </>
+  ),
+  children,
+}: {
+  readonly initial?: CompanyFormValues | null;
+  readonly description?: React.ReactNode;
+  readonly children?: React.ReactNode;
+}) {
   return (
     <Card className="space-y-5">
       <input type="hidden" name="includeCompany" value="1" />
       <div>
         <CardTitle>Your company</CardTitle>
-        <CardDescription>
-          This is your organization&apos;s first listing, so tell candidates who&apos;s hiring. It shows on every listing you post.
-        </CardDescription>
+        <CardDescription>{description}</CardDescription>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Company name">
-          <input name="companyName" required minLength={2} maxLength={100} className={input} />
+          <input
+            name="companyName"
+            defaultValue={initial?.name}
+            required
+            minLength={2}
+            maxLength={100}
+            className={input}
+          />
         </Field>
         <Field label="Industry">
-          <input name="companyIndustry" required minLength={2} maxLength={80} placeholder="Fintech" className={input} />
+          <input
+            name="companyIndustry"
+            defaultValue={initial?.industry}
+            required
+            minLength={2}
+            maxLength={80}
+            placeholder="Fintech"
+            className={input}
+          />
         </Field>
         <Field label="Size">
-          <Select name="companySize" labels={COMPANY_SIZES} defaultValue="startup" />
+          <Select name="companySize" labels={COMPANY_SIZES} defaultValue={initial?.size ?? "startup"} />
         </Field>
         <Field label="Headquarters">
           <input
             name="companyHeadquarters"
+            defaultValue={initial?.headquarters}
             required
             minLength={2}
             maxLength={100}
@@ -220,17 +259,26 @@ function CompanyFields() {
         </Field>
       </div>
       <Field label="Website" hint="optional">
-        <input name="companyWebsite" type="url" maxLength={500} placeholder="https://example.com" className={input} />
+        <input
+          name="companyWebsite"
+          type="url"
+          defaultValue={initial?.website}
+          maxLength={500}
+          placeholder="https://example.com"
+          className={input}
+        />
       </Field>
       <Field label="About the company" hint="optional">
         <textarea
           name="companyAbout"
-          rows={3}
+          rows={4}
+          defaultValue={initial?.about}
           maxLength={2000}
           placeholder="What you build and who for, in a few sentences."
           className={textareaClassName}
         />
       </Field>
+      {children}
     </Card>
   );
 }

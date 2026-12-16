@@ -16,7 +16,7 @@ const dateFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short
 
 /** Saved cover letters by job, and the voice new ones are written in. */
 export default async function LettersPage() {
-  await requirePro("cover_letters");
+  await requirePro("cover_letters", "/letters");
   const { hasProfile, voice, letters } = await fetchQuery(api.coverLetters.mine, {}, await convexAuth());
 
   if (!hasProfile) {

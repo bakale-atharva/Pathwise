@@ -96,6 +96,11 @@ export default defineSchema({
     // search (see lib/embeddingText.ts jobSearchText). Optional so older rows
     // stay valid; anything that writes a job sets it.
     searchText: v.optional(v.string()),
+    // The Clerk user (the Convex token's subject) who posted the listing from
+    // /team/jobs, so they can open and close it without being an org admin.
+    // Optional: seeded jobs and listings posted before this existed have none,
+    // and only admins can open or close those.
+    postedByClerkUserId: v.optional(v.string()),
   })
     .index("by_status_postedAt", ["status", "postedAt"])
     // A company's jobs, newest first (the employer's /team/jobs list). Also

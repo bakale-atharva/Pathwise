@@ -32,6 +32,7 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly AGENT_API_SECRET: string;
   readonly CLERK_FRONTEND_API_URL: string;
+  readonly EMPLOYER_API_SECRET: string;
   readonly OPENROUTER_API_KEY: string;
 };
 

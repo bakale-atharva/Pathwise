@@ -15,7 +15,7 @@ export const metadata = { title: "Applications — Pathwise" };
 
 /** The application tracker: reminders, pipeline stats and a board by status. */
 export default async function ApplicationsPage() {
-  await requirePro("application_tracker");
+  await requirePro("application_tracker", "/applications");
   const { hasProfile, applications } = await fetchQuery(api.applications.mine, {}, await convexAuth());
 
   if (!hasProfile) {
@@ -81,11 +81,22 @@ export default async function ApplicationsPage() {
         <Reminders reminders={reminders} />
       </div>
 
-      <section aria-label="Board" className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      {/*
+        Six columns don't fit side by side until xl: below that the board scrolls
+        sideways, a column at a time, edge to edge with the page padding.
+      */}
+      <section
+        aria-label="Board"
+        className="-mx-6 mt-10 flex snap-x snap-mandatory scroll-px-6 gap-4 overflow-x-auto overscroll-x-contain px-6 pb-2 xl:mx-0 xl:grid xl:grid-cols-6 xl:gap-3 xl:overflow-visible xl:px-0 xl:pb-0"
+      >
         {COLUMNS.map((column) => {
-          const cards = applications.filter((a) => column.statuses.includes(a.status));
+          const cards = applications.filter((a) => a.status === column.id);
           return (
-            <section key={column.id} aria-labelledby={`col-${column.id}`} className="min-w-0 rounded-2xl bg-muted/50 p-3">
+            <section
+              key={column.id}
+              aria-labelledby={`col-${column.id}`}
+              className="w-[min(18rem,80vw)] min-w-0 shrink-0 snap-start rounded-2xl bg-muted/50 p-3 xl:w-auto"
+            >
               <h2 id={`col-${column.id}`} className="flex items-center justify-between px-1 text-sm font-semibold tracking-tight">
                 {column.label}
                 <span className="text-xs font-medium tabular-nums text-muted-foreground">{cards.length}</span>

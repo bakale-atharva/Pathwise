@@ -28,7 +28,7 @@ export default async function EditTeamJobPage({ params }: PageProps<"/team/jobs/
     { token: access.token },
   ).catch(() => null);
   if (!data) notFound();
-  const { job, company, isAdmin } = data;
+  const { job, company, canChangeStatus } = data;
 
   return (
     <main className="mx-auto w-full max-w-2xl px-6 py-12">
@@ -51,7 +51,13 @@ export default async function EditTeamJobPage({ params }: PageProps<"/team/jobs/
             <Badge variant={job.status === "open" ? "success" : "secondary"}>
               {job.status === "open" ? "Open" : "Closed"}
             </Badge>
-            <StatusToggle jobId={job._id} status={job.status} canChange={isAdmin} />
+            {canChangeStatus ? (
+              <StatusToggle jobId={job._id} status={job.status} />
+            ) : (
+              <p className="max-w-56 text-right text-xs text-muted-foreground">
+                Only organization admins, or whoever posted it, can open or close this listing.
+              </p>
+            )}
           </div>
         }
       />

@@ -12,7 +12,7 @@ export const metadata = { title: "Edit your resume — Pathwise" };
 
 /** Create or edit the base resume: by hand, or by importing a PDF. */
 export default async function EditResumePage() {
-  await requirePro("resume_rewrites");
+  await requirePro("resume_rewrites", "/resume/edit");
   const { hasProfile, base } = await fetchQuery(api.resumes.mine, {}, await convexAuth());
 
   return (

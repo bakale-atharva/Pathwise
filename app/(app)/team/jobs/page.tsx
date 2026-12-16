@@ -1,5 +1,5 @@
 import { fetchQuery } from "convex/nextjs";
-import { PenLine, Plus } from "lucide-react";
+import { Building2, PenLine, Plus } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, PageHeader } from "@/components/app/PageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +40,16 @@ export default async function TeamJobsPage() {
             ? `${openCount} open, ${jobs.length - openCount} closed. Open listings show up on the job feed and in candidates' matches.`
             : "Post a role and it shows up on the job feed, and in the matches of candidates who fit."
         }
-        actions={jobs.length > 0 ? postButton : undefined}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="secondary">
+              <Link href="/team/jobs/company">
+                <Building2 /> Company profile
+              </Link>
+            </Button>
+            {jobs.length > 0 ? postButton : null}
+          </div>
+        }
       />
 
       {jobs.length > 0 ? (
