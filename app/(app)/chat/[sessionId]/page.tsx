@@ -13,8 +13,8 @@ export default function ChatSessionPage({ params }: PageProps<"/chat/[sessionId]
 }
 
 async function ChatSession({ params }: Pick<PageProps<"/chat/[sessionId]">, "params">) {
-  await requireAgentAccess();
   const { sessionId } = await params;
+  await requireAgentAccess(`/chat/${encodeURIComponent(sessionId)}`);
   // Keyed on the session so switching conversations gets a fresh hook.
   return <Chat key={sessionId} sessionId={sessionId} />;
 }

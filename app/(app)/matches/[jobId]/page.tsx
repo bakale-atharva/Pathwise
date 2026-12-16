@@ -7,8 +7,8 @@ export const metadata = { title: "Role — Pathwise" };
 
 /** One role in full, next to how it scored against the candidate (Pro). Shares JobDetail with /jobs/[jobId]. */
 export default async function JobDetailPage({ params }: PageProps<"/matches/[jobId]">) {
-  await requirePro("ranked_matches");
   const { jobId } = await params;
+  await requirePro("ranked_matches", `/matches/${encodeURIComponent(jobId)}`);
   const data = await loadJobDetail(jobId, true);
   if (!data) notFound();
   return <JobDetail data={data} isPro back={{ href: "/matches", label: "All matches" }} />;
