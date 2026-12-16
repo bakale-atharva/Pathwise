@@ -11,6 +11,9 @@ const app = defineApp({
     OPENROUTER_API_KEY: v.string(),
     // Shared secret the eve agent sends with every agentApi call.
     AGENT_API_SECRET: v.string(),
+    // Shared secret the Next.js server sends with every employerJobs call
+    // (lib/employer.ts), separate from the agent's.
+    EMPLOYER_API_SECRET: v.string(),
   },
 });
 

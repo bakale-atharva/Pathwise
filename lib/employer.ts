@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
  *
  * Convex can't see the caller's active Clerk organization in its token, so
  * the server reads it here with Clerk's `auth()` (verified from the session)
- * and passes it to convex/employerJobs.ts together with the server secret,
+ * and passes it to convex/employerJobs.ts together with EMPLOYER_API_SECRET,
  * alongside the user's own Convex token. Never pass an org id that came from
  * the browser into `caller`.
  */
@@ -41,8 +41,8 @@ export async function employerAccess(): Promise<EmployerAccess> {
   if (role !== "employer") return { ok: false, reason: "not_employer" };
   if (!orgId || !orgRole) return { ok: false, reason: "no_org" };
 
-  const secret = process.env.AGENT_API_SECRET?.trim();
-  if (!secret) throw new Error("AGENT_API_SECRET is not set.");
+  const secret = process.env.EMPLOYER_API_SECRET?.trim();
+  if (!secret) throw new Error("EMPLOYER_API_SECRET is not set.");
   const token = await getToken();
   if (!token) return { ok: false, reason: "signed_out" };
 
