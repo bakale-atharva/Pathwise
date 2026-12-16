@@ -3,7 +3,6 @@
 import { CalendarClock, Check, Loader2, Trash } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, inputClassName, textareaClassName } from "@/components/ui/field";
@@ -12,7 +11,6 @@ import {
   type ApplicationStatus,
   formatDay,
   relativeDay,
-  STATUS_BADGES,
   STATUS_LABELS,
   STATUSES,
   toDateInput,
@@ -58,8 +56,6 @@ export function ApplicationCard({ application: a, now }: { readonly application:
         </Link>
         {a.company ? <p className="text-xs text-muted-foreground">{a.company}</p> : null}
       </div>
-
-      {a.status === "withdrawn" ? <Badge variant={STATUS_BADGES.withdrawn}>Withdrawn</Badge> : null}
 
       <dl className="space-y-1 text-xs text-muted-foreground">
         {a.appliedAt !== undefined ? (

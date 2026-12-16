@@ -1,6 +1,6 @@
 import { Card, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { COLUMNS, type PipelineStats as Stats } from "@/lib/applications";
+import { type ApplicationStatus, COLUMNS, type PipelineStats as Stats } from "@/lib/applications";
 
 function Stat({ label, value, note }: { label: string; value: React.ReactNode; note: string }) {
   return (
@@ -12,17 +12,18 @@ function Stat({ label, value, note }: { label: string; value: React.ReactNode; n
   );
 }
 
-const BAR_COLORS: Record<string, string> = {
+const BAR_COLORS: Record<ApplicationStatus, string> = {
   saved: "bg-muted-foreground/50",
   applied: "bg-primary",
   interviewing: "bg-warning",
   offer: "bg-success",
-  closed: "bg-destructive",
+  rejected: "bg-destructive",
+  withdrawn: "bg-muted-foreground/25",
 };
 
 /** Stat tiles plus a bar per stage, built from shadcn/ui Card and Progress. */
 export function PipelineStats({ stats }: { readonly stats: Stats }) {
-  const max = Math.max(1, ...COLUMNS.map((c) => c.statuses.reduce((n, s) => n + stats.counts[s], 0)));
+  const max = Math.max(1, ...COLUMNS.map((c) => stats.counts[c.id]));
 
   return (
     <div className="min-w-0 space-y-3">
@@ -52,7 +53,7 @@ export function PipelineStats({ stats }: { readonly stats: Stats }) {
         <h2 className="text-sm font-semibold tracking-tight">Pipeline</h2>
         <dl className="mt-3 grid gap-2 text-xs">
           {COLUMNS.map((column) => {
-            const count = column.statuses.reduce((n, s) => n + stats.counts[s], 0);
+            const count = stats.counts[column.id];
             return (
               <div key={column.id} className="grid grid-cols-[6rem_1fr_2rem] items-center gap-3">
                 <dt className="text-muted-foreground">{column.label}</dt>
@@ -68,11 +69,6 @@ export function PipelineStats({ stats }: { readonly stats: Stats }) {
             );
           })}
         </dl>
-        {stats.counts.withdrawn > 0 ? (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Rejected includes {stats.counts.withdrawn} you withdrew.
-          </p>
-        ) : null}
       </Card>
     </div>
   );

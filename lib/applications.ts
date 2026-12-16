@@ -28,23 +28,11 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
 /** Every status, in pipeline order, for pickers. */
 export const STATUSES = Object.keys(STATUS_LABELS) as ApplicationStatus[];
 
-/** Board columns. Rejected and withdrawn applications share the last one. */
-export const COLUMNS: { id: string; label: string; statuses: ApplicationStatus[] }[] = [
-  { id: "saved", label: "Saved", statuses: ["saved"] },
-  { id: "applied", label: "Applied", statuses: ["applied"] },
-  { id: "interviewing", label: "Interviewing", statuses: ["interviewing"] },
-  { id: "offer", label: "Offer", statuses: ["offer"] },
-  { id: "closed", label: "Rejected", statuses: ["rejected", "withdrawn"] },
-];
-
-export const STATUS_BADGES: Record<ApplicationStatus, "secondary" | "accent" | "warning" | "success" | "destructive" | "outline"> = {
-  saved: "secondary",
-  applied: "accent",
-  interviewing: "warning",
-  offer: "success",
-  rejected: "destructive",
-  withdrawn: "outline",
-};
+/** Board columns, one per status, in pipeline order. */
+export const COLUMNS: { id: ApplicationStatus; label: string }[] = STATUSES.map((id) => ({
+  id,
+  label: STATUS_LABELS[id],
+}));
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Days after applying (or last following up) with no news before we suggest a follow-up. */
@@ -151,9 +139,12 @@ export function remindersFor(apps: readonly ApplicationRow[], now: number): Remi
 export type PipelineStats = {
   total: number;
   counts: Record<ApplicationStatus, number>;
-  /** Applications that were actually sent. */
+  /** Applications that were actually sent, including ones withdrawn after applying. */
   submitted: number;
-  /** Submitted applications that heard back (an interview, offer or rejection). */
+  /**
+   * Submitted applications that heard back (an interview, offer or rejection).
+   * Withdrawn never counts: pulling out isn't hearing back.
+   */
   responded: number;
   /** responded / submitted, 0-100, or null before anything was sent. */
   responseRate: number | null;

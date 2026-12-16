@@ -38,6 +38,8 @@ export type CompletenessItem = {
   readonly done: boolean;
   /** The fix lives on a Pro page (/resume, /letters). */
   readonly pro: boolean;
+  /** Why it helps, for Pro items shown to free users as an upsell. */
+  readonly benefit?: string;
 };
 
 export type Completeness = {
@@ -47,7 +49,15 @@ export type Completeness = {
   readonly items: readonly CompletenessItem[];
   /** Missing items, most valuable first. */
   readonly missing: readonly CompletenessItem[];
+  /**
+   * For free users only: missing Pro items, shown apart as upsells. They don't
+   * count toward the percentage. Always empty for Pro users.
+   */
+  readonly upsells: readonly CompletenessItem[];
 };
+
+/** Where Pro upsells send free users. */
+export const PRICING_HREF = "/pricing";
 
 /** Opens the editor on /profile. */
 export const PROFILE_EDIT_HREF = "/profile?edit=1";
@@ -66,7 +76,8 @@ export function isUnratedSkill(skill: { level: string; years?: number }): boolea
 /**
  * Scores a profile. `pro` says whether the user can open the Pro pages: without
  * it, the resume and cover-letter voice items don't count toward the
- * percentage (a free user can still reach 100%), and aren't prompted.
+ * percentage (a free user can still reach 100%) and aren't prompted; the
+ * missing ones come back in `upsells` instead.
  */
 export function profileCompleteness(profile: CompletenessInput, { pro = true } = {}): Completeness {
   const all: CompletenessItem[] = [
@@ -123,6 +134,7 @@ export function profileCompleteness(profile: CompletenessInput, { pro = true } =
       weight: 15,
       done: profile.hasResume,
       pro: true,
+      benefit: "Your resume lets the agent tailor each application to the role.",
     },
     {
       id: "salary",
@@ -141,6 +153,7 @@ export function profileCompleteness(profile: CompletenessInput, { pro = true } =
       weight: 10,
       done: Boolean(profile.letterVoice),
       pro: true,
+      benefit: "Cover letters come out sounding like you, not a template.",
     },
     {
       id: "locations",
@@ -156,7 +169,9 @@ export function profileCompleteness(profile: CompletenessInput, { pro = true } =
   const items = all.filter((item) => pro || !item.pro);
   const total = items.reduce((sum, item) => sum + item.weight, 0);
   const earned = items.reduce((sum, item) => sum + (item.done ? item.weight : 0), 0);
-  const missing = items.filter((item) => !item.done).sort((a, b) => b.weight - a.weight);
+  const byWeight = (a: CompletenessItem, b: CompletenessItem) => b.weight - a.weight;
+  const missing = items.filter((item) => !item.done).sort(byWeight);
+  const upsells = pro ? [] : all.filter((item) => item.pro && !item.done).sort(byWeight);
 
-  return { percent: total ? Math.round((earned / total) * 100) : 0, items, missing };
+  return { percent: total ? Math.round((earned / total) * 100) : 0, items, missing, upsells };
 }
