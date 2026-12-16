@@ -1,13 +1,13 @@
 # Pathwise
 
-Pathwise is an AI career assistant. Sign in, open the chat, and the agent reviews your profile, ranks open jobs by how well they fit you, suggests resume changes for a specific role and drafts cover letters grounded in your real experience.
+Pathwise is an AI career assistant. Sign in to browse open jobs ranked by how well they fit you, track your applications, and keep a career profile. Pro adds the agent, which reviews your profile, suggests resume changes for a specific role and drafts cover letters grounded in your real experience. People hiring can create a team workspace and post their own job listings.
 
-It runs entirely on free models: every model call goes to a free OpenRouter endpoint, and the code refuses anything that could be billed.
+It runs entirely on free models: every model call goes to Groq's free plan or a free OpenRouter endpoint, and the code refuses anything that could be billed.
 
 ## How it works
 
 ```
-Browser (/chat, Clerk sign-in)
+Browser (/jobs, /chat, Clerk sign-in)
    │
    ▼
 Next.js app ── withEve ──► eve agent (agent/)
@@ -22,11 +22,11 @@ Next.js app ── withEve ──► eve agent (agent/)
                  OpenRouter free models (chat + embeddings)
 ```
 
-- **Next.js** (`app/`) serves the landing page, Clerk sign-in/sign-up and the `/chat` page.
+- **Next.js** (`app/`) serves the landing page, Clerk sign-in/sign-up and the app: jobs, matches, skills, resumes, cover letters, applications, profile, the `/chat` agent and the `/team` workspace for employers.
 - **eve** (`agent/`) runs the agent next to the app. `next.config.ts` wraps the app with `withEve`, which starts the agent and forwards `/eve/v1/*` to it.
 - **Clerk** signs users in. The agent learns who the user is from the verified Clerk session, never from what the model sends.
 - **Convex** (`convex/`) stores profiles, resumes, jobs, matches, applications, cover letters and resume suggestions, and does the matching.
-- **OpenRouter** provides the chat model and the embedding model, both free.
+- **Groq** (free plan) and **OpenRouter** (`:free` models) provide the chat models, with a fallback from one to the other; OpenRouter also provides the free embedding model.
 
 ### Job matching
 
@@ -64,7 +64,10 @@ The agent's behaviour (when to call what, never inventing experience, never show
 
 ## Security
 
-- The agent reaches Convex only through `convex/agentApi.ts`. Each action there checks a shared secret (`AGENT_API_SECRET`, compared in constant time) before doing anything. Every other Convex function is internal.
+- The agent reaches Convex only through `convex/agentApi.ts`. Each action there checks a shared secret (`AGENT_API_SECRET`, compared in constant time) before doing anything.
+- App pages call public Convex functions with the signed-in user's Clerk token. Each one reads the caller from that token and only touches their own data; none trusts a user id sent by the client.
+- Employer listings (`convex/employerJobs.ts`) also need a second server-only secret, `EMPLOYER_API_SECRET`. The active organization comes from Clerk `auth()` on the server, never from the browser. Any member can post and edit; admins can open or close any listing, members only their own.
+- Everything else in Convex is internal.
 - The signed-in user comes from eve's Clerk route auth. Off production only, `PATHWISE_DEV_CLERK_USER_ID` can stand in for it when testing with the eve terminal UI.
 - Secrets live in `.env.local` (git-ignored) and in Convex environment variables. Never commit them.
 
@@ -96,7 +99,7 @@ pnpm install
 
 Copy `.env.example` to `.env.local` and fill it in. `pnpm run backend` fills in the Convex values the first time it runs.
 
-Generate the agent secret with any random value, for example:
+Generate the agent secret and the employer secret, each a different random value, for example:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -108,7 +111,10 @@ Convex functions don't read `.env.local`, so also set these on the Convex deploy
 pnpm exec convex env set CLERK_FRONTEND_API_URL <your Clerk Frontend API URL>
 pnpm exec convex env set OPENROUTER_API_KEY <your OpenRouter key>
 pnpm exec convex env set AGENT_API_SECRET <the same value as in .env.local>
+pnpm exec convex env set EMPLOYER_API_SECRET <the same value as in .env.local>
 ```
+
+Set both secrets before the first push: functions that read them refuse every call until they exist.
 
 ### 3. Run
 
@@ -119,7 +125,7 @@ pnpm run backend    # convex dev: pushes functions and watches for changes
 pnpm run frontend   # next dev: the app and the agent, on http://localhost:3000
 ```
 
-Sign in, then open `/chat`.
+Sign in and you land on `/jobs`. The agent is at `/chat` (Pro).
 
 To talk to the agent in the terminal instead, run `pnpm run agent` (the eve dev UI). Set `PATHWISE_DEV_CLERK_USER_ID` in `.env.local` to your Clerk user id first, since the terminal UI has no Clerk session.
 
@@ -152,7 +158,9 @@ pnpm exec convex run embeddings:embedAll '{}'
 ## Project layout
 
 ```
-app/                 Next.js routes: landing, sign-in/up, /chat
+app/                 Next.js routes: landing, sign-in/up, and the app under (app)/
+                     (jobs, matches, skills, resume, letters, applications,
+                     profile, chat, pricing, account, team)
 agent/
   agent.ts           Model setup (free OpenRouter models only)
   instructions.md    The agent's behaviour
@@ -162,6 +170,7 @@ agent/
 convex/
   schema.ts          Tables and indexes
   agentApi.ts        Secret-gated actions the agent calls
+  employerJobs.ts    Secret-gated job listings for employer workspaces
   embeddings.ts      Embedding, vector search and match computation
   lib/matching.ts    Rule-based skill score
   seed.ts, seedData.ts  Demo data

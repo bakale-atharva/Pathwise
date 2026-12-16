@@ -127,7 +127,7 @@ function Hero({ signedIn }: { readonly signedIn: boolean }) {
             className="mt-8 flex flex-wrap items-center gap-3"
           >
             <Button asChild className="group">
-              <Link href={signedIn ? "/chat" : "/sign-up"}>
+              <Link href={signedIn ? "/jobs" : "/sign-up"}>
                 {signedIn ? "Open Pathwise" : "Start free"}
                 <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
               </Link>

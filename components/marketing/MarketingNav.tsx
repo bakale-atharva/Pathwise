@@ -44,7 +44,7 @@ export function MarketingNav() {
         <div className="flex items-center gap-2">
           {signedIn ? (
             <Button asChild size="sm">
-              <Link href="/chat">Open Pathwise</Link>
+              <Link href="/jobs">Open Pathwise</Link>
             </Button>
           ) : (
             <>
