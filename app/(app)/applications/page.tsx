@@ -15,7 +15,7 @@ export const metadata = { title: "Applications — Pathwise" };
 
 /** The application tracker: reminders, pipeline stats and a board by status. */
 export default async function ApplicationsPage() {
-  await requirePro("application_tracker");
+  await requirePro("application_tracker", "/applications");
   const { hasProfile, applications } = await fetchQuery(api.applications.mine, {}, await convexAuth());
 
   if (!hasProfile) {
