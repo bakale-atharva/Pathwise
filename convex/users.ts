@@ -1,8 +1,9 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import { requireUser, userByClerkId } from "./lib/users";
+import { cleanSalary, cleanSkills, requireUser, userByClerkId } from "./lib/users";
 import { userDoc } from "./lib/docs";
+import { baseResume } from "./lib/resumes";
 import { remotePreference, salaryRange, userSkill } from "./validators";
 
 /** The signed-in candidate's profile, or null (public, for the app UI). */
@@ -13,6 +14,21 @@ export const current = query({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
     return await userByClerkId(ctx, identity.subject);
+  },
+});
+
+/**
+ * The /profile page: the signed-in candidate's profile and whether they have
+ * a base resume (for the completeness meter), or null with no profile.
+ */
+export const mine = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ user: userDoc, hasResume: v.boolean() })),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const user = identity ? await userByClerkId(ctx, identity.subject) : null;
+    if (!user) return null;
+    return { user, hasResume: (await baseResume(ctx, user._id)) !== null };
   },
 });
 
@@ -42,6 +58,7 @@ export const completeOnboarding = mutation({
 
     const fields = {
       ...profile,
+      skills: cleanSkills(profile.skills),
       headline: profile.headline.trim(),
       location: profile.location.trim(),
       summary: profile.summary.trim(),
@@ -67,9 +84,8 @@ export const completeOnboarding = mutation({
 });
 
 /**
- * Saves edits from the /profile page to the signed-in user's own profile.
- * Skills arrive as names; a skill the user already had keeps its level and
- * years, and a new one starts at intermediate.
+ * Saves edits from the /profile page to the signed-in user's own profile. The
+ * form sends the whole profile, so a missing salary expectation clears it.
  */
 export const updateMyProfile = mutation({
   args: {
@@ -77,14 +93,15 @@ export const updateMyProfile = mutation({
     location: v.string(),
     yearsExperience: v.number(),
     summary: v.string(),
-    skills: v.array(v.string()),
+    skills: v.array(userSkill),
     targetRoles: v.array(v.string()),
     preferredLocations: v.array(v.string()),
     remotePreference,
+    salaryExpectation: v.optional(salaryRange),
     openToWork: v.boolean(),
   },
   returns: v.null(),
-  handler: async (ctx, { skills, ...profile }) => {
+  handler: async (ctx, { skills, salaryExpectation, ...profile }) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new ConvexError("Sign in to edit your profile.");
     const user = await userByClerkId(ctx, identity.subject);
@@ -93,15 +110,16 @@ export const updateMyProfile = mutation({
       throw new ConvexError("Years of experience must be between 0 and 60.");
     }
 
-    const known = new Map(user.skills.map((s) => [s.name.toLowerCase(), s]));
+    const cleaned = cleanSkills(skills);
+    if (cleaned.length === 0) throw new ConvexError("List at least one skill.");
     await ctx.db.patch("users", user._id, {
       ...profile,
       headline: profile.headline.trim(),
       location: profile.location.trim(),
       summary: profile.summary.trim(),
-      skills: skills.map(
-        (name) => known.get(name.toLowerCase()) ?? { name, level: "intermediate" as const },
-      ),
+      skills: cleaned,
+      // undefined removes the field: the user cleared their expectation.
+      salaryExpectation: salaryExpectation ? cleanSalary(salaryExpectation) : undefined,
     });
     // Skills, roles and work style all feed the fit score: rescore.
     await ctx.scheduler.runAfter(0, internal.matches.recompute, { clerkUserId: identity.subject });
@@ -133,6 +151,8 @@ export const updateProfile = internalMutation({
   returns: v.null(),
   handler: async (ctx, { clerkUserId, ...changes }) => {
     const user = await requireUser(ctx, clerkUserId);
+    if (changes.skills) changes.skills = cleanSkills(changes.skills);
+    if (changes.salaryExpectation) changes.salaryExpectation = cleanSalary(changes.salaryExpectation);
     const patch = Object.fromEntries(
       Object.entries(changes).filter(([, value]) => value !== undefined),
     );

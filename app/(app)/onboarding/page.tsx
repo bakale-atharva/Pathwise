@@ -1,16 +1,14 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { AGENT_FEATURE } from "@/lib/agent-access";
 import { Onboarding } from "./_components/Onboarding";
 
 export const metadata = { title: "Welcome — Pathwise" };
 
 export default async function OnboardingPage() {
-  const { sessionClaims, has } = await auth.protect();
-  // Already onboarded: Pro users go to the agent, everyone else to pricing
-  // (sending a free user to /chat would only bounce them to /pricing).
+  const { sessionClaims } = await auth.protect();
+  // Already onboarded: go to the jobs home (it works on every plan).
   if (sessionClaims?.metadata?.onboardingComplete) {
-    redirect(has({ feature: AGENT_FEATURE }) ? "/chat" : "/pricing");
+    redirect("/jobs");
   }
 
   const user = await currentUser();

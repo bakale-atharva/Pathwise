@@ -5,7 +5,7 @@ import { fetchMutation } from "convex/nextjs";
 import { ConvexError } from "convex/values";
 import { revalidatePath } from "next/cache";
 import { api } from "@/convex/_generated/api";
-import { candidateProfileForm } from "@/lib/profile-schema";
+import { profileEditForm, profileFormInput } from "@/lib/profile-schema";
 
 export type SaveProfileState = { status: "idle" | "saved" | "error"; message?: string };
 
@@ -14,7 +14,7 @@ export async function saveProfile(_prev: SaveProfileState, form: FormData): Prom
   const { userId, getToken } = await auth();
   if (!userId) return { status: "error", message: "Your session ended. Sign in again." };
 
-  const parsed = candidateProfileForm.safeParse(Object.fromEntries(form));
+  const parsed = profileEditForm.safeParse(profileFormInput(form));
   if (!parsed.success) {
     return { status: "error", message: parsed.error.issues[0]?.message ?? "Check the form and try again." };
   }

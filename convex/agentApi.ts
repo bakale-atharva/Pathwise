@@ -242,8 +242,11 @@ export const trackApplication = action({
   args: {
     ...caller,
     jobId: v.id("jobs"),
-    status: applicationStatus,
+    status: v.optional(applicationStatus),
     notes: v.optional(v.string()),
+    appliedAt: v.optional(v.union(v.number(), v.null())),
+    nextStep: v.optional(v.string()),
+    nextStepAt: v.optional(v.union(v.number(), v.null())),
   },
   returns: v.id("applications"),
   handler: async (ctx, { secret, ...args }): Promise<Id<"applications">> => {
