@@ -26,7 +26,7 @@ function Stat({ label, value, note }: { label: string; value: React.ReactNode; n
  * missing or below the level asked, ranked by how many roles ask for it.
  */
 export default async function SkillsPage() {
-  await requirePro("skill_gaps");
+  await requirePro("skill_gaps", "/skills");
   const report = await fetchQuery(api.skillGaps.mine, {}, await convexAuth());
 
   const profileLink = (

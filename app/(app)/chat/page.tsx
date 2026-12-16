@@ -14,7 +14,7 @@ export default function NewChatPage({ searchParams }: PageProps<"/chat">) {
 
 /** `?ask=...` pre-fills the message box (it is not sent until the user sends it). */
 async function NewChat({ searchParams }: Pick<PageProps<"/chat">, "searchParams">) {
-  await requireAgentAccess();
+  await requireAgentAccess("/chat");
   const { ask } = await searchParams;
   return <Chat initialMessage={typeof ask === "string" ? ask.slice(0, 500) : undefined} />;
 }

@@ -15,8 +15,8 @@ export const metadata = { title: "Cover letter — Pathwise" };
 
 /** Edit, copy and download one cover letter. */
 export default async function LetterPage({ params }: PageProps<"/letters/[letterId]">) {
-  await requirePro("cover_letters");
   const { letterId } = await params;
+  await requirePro("cover_letters", `/letters/${encodeURIComponent(letterId)}`);
 
   // A malformed id fails Convex's argument validation; treat it as not found.
   const data = await fetchQuery(

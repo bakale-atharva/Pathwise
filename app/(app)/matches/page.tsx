@@ -18,7 +18,7 @@ const PAGE_SIZE = 30;
 
 /** Every open role ranked against the candidate's profile, with the reasons. */
 export default async function MatchesPage({ searchParams }: PageProps<"/matches">) {
-  await requirePro("ranked_matches");
+  await requirePro("ranked_matches", "/matches");
   const params = await searchParams;
   const remote = params.remote;
   const seniority = params.seniority;
