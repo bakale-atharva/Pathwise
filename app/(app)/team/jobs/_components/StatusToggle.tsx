@@ -8,17 +8,10 @@ import { setJobStatus } from "../_actions";
 
 /**
  * Closes an open listing (it leaves the candidate feed and matches) or reopens
- * a closed one. Only organization admins see it enabled.
+ * a closed one. Render it only for organization admins and for whoever posted
+ * the listing; the server action and Convex check the same rule.
  */
-export function StatusToggle({
-  jobId,
-  status,
-  canChange,
-}: {
-  readonly jobId: string;
-  readonly status: "open" | "closed";
-  readonly canChange: boolean;
-}) {
+export function StatusToggle({ jobId, status }: { readonly jobId: string; readonly status: "open" | "closed" }) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<{ ok: boolean; message?: string } | null>(null);
   const next = status === "open" ? "closed" : "open";
@@ -30,13 +23,10 @@ export function StatusToggle({
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button type="button" variant="secondary" size="sm" onClick={change} disabled={pending || !canChange}>
+      <Button type="button" variant="secondary" size="sm" onClick={change} disabled={pending}>
         {pending ? <Loader2 className="animate-spin" /> : next === "closed" ? <CircleOff /> : <RotateCcw />}
         {next === "closed" ? "Close listing" : "Reopen listing"}
       </Button>
-      {!canChange ? (
-        <p className="text-xs text-muted-foreground">Only organization admins can open or close listings.</p>
-      ) : null}
       {result?.message ? (
         <p
           role={result.ok ? "status" : "alert"}

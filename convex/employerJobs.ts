@@ -6,18 +6,20 @@
  *   requires it.
  * - Their organization and role: Pathwise's server reads the active Clerk
  *   organization with Clerk's `auth()` and passes `orgId` and `orgRole`
- *   together with the server secret (see lib/trustedServer.ts). A browser
- *   can't call these functions with an org of its choosing, because it doesn't
- *   hold the secret. If the token itself also names an organization, it must
- *   be the same one.
+ *   together with EMPLOYER_API_SECRET (see lib/trustedServer.ts), its own
+ *   secret, separate from the agent's. A browser can't call these functions
+ *   with an org of its choosing, because it doesn't hold the secret. If the
+ *   token itself also names an organization, it must be the same one.
  *
  * What each org role may do:
  * - Members (`org:member`, and any custom role): see the org's company profile
- *   and every listing, create the company profile if the org has none yet,
- *   post new listings and edit existing ones.
- * - Admins (`org:admin`): all of that, and open or close listings. Closing
- *   takes a role out of every candidate's feed and matches, so it's kept to
- *   admins.
+ *   and every listing, create or edit the company profile, post new listings,
+ *   edit existing ones, and open or close the listings they posted
+ *   themselves.
+ * - Admins (`org:admin`): all of that, and open or close any listing. Closing
+ *   takes a role out of every candidate's feed and matches, so a member can't
+ *   close a colleague's. Listings without a recorded poster (posted before
+ *   posters were recorded) are admin-only.
  */
 import { ConvexError, v, type Infer } from "convex/values";
 import { internal } from "./_generated/api";
@@ -60,7 +62,7 @@ function tokenOrgId(identity: Record<string, unknown>): string | undefined {
  * ConvexError the UI can show.
  */
 async function requireOrgCaller(ctx: QueryCtx, { secret, orgId, orgRole }: Caller): Promise<OrgCaller> {
-  assertTrustedServer(secret);
+  assertTrustedServer(secret, "EMPLOYER_API_SECRET");
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) throw new ConvexError("Sign in to manage job listings.");
   if (!/^org_[A-Za-z0-9]{1,64}$/.test(orgId) || orgRole.length > 64) {
@@ -87,6 +89,15 @@ async function orgJob(ctx: QueryCtx, orgId: string, jobId: Id<"jobs">) {
   const job = await ctx.db.get("jobs", jobId);
   if (!job || job.companyId !== company._id) return null;
   return { job, company };
+}
+
+/**
+ * Whether the caller may open or close the job: org admins any listing,
+ * members only one they posted. A listing with no recorded poster is
+ * admin-only.
+ */
+function canChangeStatus(job: Doc<"jobs">, { isAdmin, clerkUserId }: OrgCaller) {
+  return isAdmin || (job.postedByClerkUserId !== undefined && job.postedByClerkUserId === clerkUserId);
 }
 
 // ---------- Input checks ----------
@@ -277,14 +288,21 @@ export const companyMine = query({
   },
 });
 
-/** One of the org's listings, for the edit page. Null for a job that isn't the org's. */
+/**
+ * One of the org's listings, for the edit page, with whether the caller may
+ * open or close it. Null for a job that isn't the org's.
+ */
 export const getMine = query({
   args: { ...caller, jobId: v.id("jobs") },
-  returns: v.union(v.null(), v.object({ job: jobDoc, company: companyDoc, isAdmin: v.boolean() })),
+  returns: v.union(
+    v.null(),
+    v.object({ job: jobDoc, company: companyDoc, isAdmin: v.boolean(), canChangeStatus: v.boolean() }),
+  ),
   handler: async (ctx, { jobId, ...args }) => {
-    const { orgId, isAdmin } = await requireOrgCaller(ctx, args);
-    const found = await orgJob(ctx, orgId, jobId);
-    return found ? { ...found, isAdmin } : null;
+    const orgCaller = await requireOrgCaller(ctx, args);
+    const found = await orgJob(ctx, orgCaller.orgId, jobId);
+    if (!found) return null;
+    return { ...found, isAdmin: orgCaller.isAdmin, canChangeStatus: canChangeStatus(found.job, orgCaller) };
   },
 });
 
@@ -298,7 +316,7 @@ export const create = mutation({
   args: { ...caller, company: v.optional(companyInput), job: jobInput },
   returns: v.id("jobs"),
   handler: async (ctx, { company: companyFields, job, ...args }) => {
-    const { orgId } = await requireOrgCaller(ctx, args);
+    const { orgId, clerkUserId } = await requireOrgCaller(ctx, args);
     const fields = cleanJob(job);
 
     let company = await companyForOrg(ctx, orgId);
@@ -314,6 +332,8 @@ export const create = mutation({
       companyId: company._id,
       postedAt: Date.now(),
       status: "open",
+      // From the verified Convex token, never from the client.
+      postedByClerkUserId: clerkUserId,
     });
     await scheduleRefresh(ctx, jobId);
     return jobId;
@@ -335,15 +355,20 @@ export const update = mutation({
   },
 });
 
-/** Opens or closes one of the org's listings. Admins only. */
+/**
+ * Opens or closes one of the org's listings. Admins can change any listing,
+ * members only the ones they posted.
+ */
 export const setStatus = mutation({
   args: { ...caller, jobId: v.id("jobs"), status: jobStatus },
   returns: v.null(),
   handler: async (ctx, { jobId, status, ...args }) => {
-    const { orgId, isAdmin } = await requireOrgCaller(ctx, args);
-    if (!isAdmin) throw new ConvexError("Only organization admins can open or close listings.");
-    const found = await orgJob(ctx, orgId, jobId);
+    const orgCaller = await requireOrgCaller(ctx, args);
+    const found = await orgJob(ctx, orgCaller.orgId, jobId);
     if (!found) throw new ConvexError("That listing isn't one of your organization's.");
+    if (!canChangeStatus(found.job, orgCaller)) {
+      throw new ConvexError("Only organization admins, or whoever posted it, can open or close this listing.");
+    }
     if (found.job.status === status) return null;
     await ctx.db.patch("jobs", jobId, { status });
     await scheduleRefresh(ctx, jobId);
@@ -351,7 +376,54 @@ export const setStatus = mutation({
   },
 });
 
+/**
+ * Saves the org's company profile, creating it if the org has none yet. Any
+ * member may edit it, as any member can already create it with their first
+ * listing. The form sends every field, so a blank website is cleared.
+ */
+export const updateCompanyMine = mutation({
+  args: { ...caller, company: companyInput },
+  returns: v.null(),
+  handler: async (ctx, { company: input, ...args }) => {
+    const { orgId } = await requireOrgCaller(ctx, args);
+    const fields = cleanCompany(input);
+    const existing = await companyForOrg(ctx, orgId);
+    if (!existing) {
+      await ctx.db.insert("companies", { ...fields, clerkOrgId: orgId });
+      return null;
+    }
+    // undefined removes a website the employer cleared.
+    await ctx.db.patch("companies", existing._id, fields);
+    // Each job's embedding text names the company and its industry (see
+    // lib/embeddingText.ts jobText); keyword searchText doesn't, so it stays
+    // as is. One embedJobs run re-embeds every job whose text changed, which
+    // is exactly this org's, so it's scheduled once rather than per job.
+    if (fields.name !== existing.name || fields.industry !== existing.industry) {
+      await ctx.scheduler.runAfter(0, internal.employerJobs.refreshCompanyJobs, {});
+    }
+    return null;
+  },
+});
+
 // ---------- Search and matching upkeep ----------
+
+/**
+ * Re-embeds jobs after their company's name or industry changed. Fit scores
+ * don't depend on the company, so candidates aren't rescored. The free
+ * embedding model can be unavailable; the next match refresh catches up then.
+ */
+export const refreshCompanyJobs = internalAction({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    try {
+      await ctx.runAction(internal.embeddings.embedJobs, {});
+    } catch (error) {
+      console.warn("Re-embedding jobs after a company edit failed; the next match refresh retries.", error);
+    }
+    return null;
+  },
+});
 
 const MAX_CANDIDATES = 1000;
 

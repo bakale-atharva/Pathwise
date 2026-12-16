@@ -1,6 +1,6 @@
 "use server";
 
-import { fetchMutation } from "convex/nextjs";
+import { fetchMutation, fetchQuery } from "convex/nextjs";
 import { ConvexError } from "convex/values";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -85,12 +85,29 @@ export async function updateJob(_prev: ActionResult | null, form: FormData): Pro
   return { ok: true, message: "Changes saved." };
 }
 
-/** Opens or closes a listing (organization admins only; Convex checks the role too). */
+/**
+ * Opens or closes a listing: organization admins any listing, members only the
+ * ones they posted. Convex enforces the same rule; this checks first so a
+ * refused click gets a clear answer without attempting the write.
+ */
 export async function setJobStatus(jobId: string, status: "open" | "closed"): Promise<ActionResult> {
   const session = await access();
   if (!session.ok) return session;
   if (status !== "open" && status !== "closed") return { ok: false, message: "Pick open or closed." };
-  if (!session.isAdmin) return { ok: false, message: "Only organization admins can open or close listings." };
+
+  try {
+    const found = await fetchQuery(
+      api.employerJobs.getMine,
+      { ...session.caller, jobId: jobId as Id<"jobs"> },
+      { token: session.token },
+    );
+    if (!found) return { ok: false, message: "That listing isn't one of your organization's." };
+    if (!found.canChangeStatus) {
+      return { ok: false, message: "Only organization admins, or whoever posted it, can open or close this listing." };
+    }
+  } catch (error) {
+    return { ok: false, message: errorMessage(error, "We couldn't change that. Try again in a moment.") };
+  }
 
   try {
     await fetchMutation(
@@ -103,4 +120,29 @@ export async function setJobStatus(jobId: string, status: "open" | "closed"): Pr
   }
   refresh(jobId);
   return { ok: true, message: status === "open" ? "Listing reopened." : "Listing closed." };
+}
+
+/** Saves the organization's company profile (any member; Convex checks the org too). */
+export async function updateCompany(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const session = await access();
+  if (!session.ok) return session;
+
+  const company = companyProfileForm.safeParse(companyFormInput(form));
+  if (!company.success) {
+    return { ok: false, message: company.error.issues[0]?.message ?? "Check your company details." };
+  }
+
+  try {
+    await fetchMutation(
+      api.employerJobs.updateCompanyMine,
+      { ...session.caller, company: company.data },
+      { token: session.token },
+    );
+  } catch (error) {
+    return { ok: false, message: errorMessage(error, "We couldn't save your company. Try again in a moment.") };
+  }
+  revalidatePath("/team/jobs");
+  revalidatePath("/team/jobs/company");
+  revalidatePath("/jobs");
+  return { ok: true, message: "Company profile saved." };
 }
